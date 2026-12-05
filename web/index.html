@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CADILLAC ZUMBI — Arcade Apocalipse (Web)</title>
+  <meta name="description" content="Beat 'em up 2.5D estilo Cadillacs & Dinossauros com 5 fases, 4 dificuldades, 3 heróis, finais exclusivos, Cadillac dirigível, motoqueiros zumbis e 2P Co-op!" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="arcade-shell">
+    <header id="topbar">
+      <div class="brand">
+        <span class="badge-live">ONLINE 60 FPS</span>
+        <h1>🚗🧟 CADILLAC ZUMBI</h1>
+        <span class="subtitle">Arcade Apocalipse • 5 Fases • 1P &amp; 2P Co-op</span>
+      </div>
+      <div class="actions">
+        <button id="btn-sound" class="btn-tool" title="Ligar/Desligar Música e Sons (M)">🔊 SOM</button>
+        <button id="btn-touch" class="btn-tool" title="Mostrar/Ocultar Controles Touch">📱 TOUCH</button>
+        <button id="btn-fullscreen" class="btn-tool" title="Tela Cheia (F11)">⛶ TELA CHEIA</button>
+        <a class="btn-tool btn-apk" href="https://github.com/geraldocafe1/cadilac_zumbi/raw/main/CadillacZumbi.apk" target="_blank" rel="noopener">📲 APK ANDROID</a>
+      </div>
+    </header>
+
+    <main id="stage-wrap">
+      <div id="canvas-frame">
+        <canvas id="game-canvas" width="1200" height="600"></canvas>
+
+        <div id="loading-overlay">
+          <div class="loader-card">
+            <h2>CARREGANDO ARCADE...</h2>
+            <p id="loading-status">Preparando sprites, cenários e trilha sonora CPS-1...</p>
+            <div class="progress-track">
+              <div id="loading-bar" class="progress-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controles Multi-Touch para Celular / Tablet -->
+        <div id="touch-layer" class="hidden">
+          <div id="joy-zone">
+            <div id="joy-base">
+              <div id="joy-knob"></div>
+            </div>
+          </div>
+          <div id="btn-zone">
+            <button class="t-btn t-voadora" data-act="voadora">VOADORA</button>
+            <button class="t-btn t-poder" data-act="poder">PODER</button>
+            <button class="t-btn t-turbo" data-act="cadillac">TURBO</button>
+            <button class="t-btn t-soco" data-act="soco">SOCO</button>
+            <button class="t-btn t-pular" data-act="pular">PULAR</button>
+            <button class="t-btn t-desvio" data-act="esquiva">DESVIO</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer id="controls-bar">
+      <span><b>1P:</b> WASD/Setas Mover • Espaço Pular • Shift Desvio • Z Soco • C Avuadora • X Poder • F Cadillac</span>
+      <span class="sep">|</span>
+      <span><b>2P Co-op:</b> P1 (WASD + Espaço/Shift/F/G/H/R) • P2 (Setas + Enter/Shift/J/K/L/U)</span>
+    </footer>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

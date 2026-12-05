@@ -6,6 +6,7 @@
 
 **Beat 'em up 2.5D completo estilo *Cadillacs & Dinossauros* com Modo História em 5 Capítulos, 5 Chefões com dificuldade crescente, 4 Níveis de Dificuldade, 3 Heróis com Finais Exclusivos, Cadillac Dirigível, Vilões Motoqueiros, Trilha CPS-1, Modo 2P Co-op no PC e App Android Nativo!**
 
+[![Web](https://img.shields.io/badge/Web%20Cloud-HTML5%20Canvas%2060%20FPS-000000?style=for-the-badge&logo=vercel&logoColor=white)](#-jogar-na-nuvem-vercel)
 [![Python](https://img.shields.io/badge/PC-Python%203.11%2B%20%7C%20Pygame--CE-3776AB?style=for-the-badge&logo=python&logoColor=white)](#como-jogar-no-pc)
 [![Android](https://img.shields.io/badge/Android-Kotlin%20%7C%2060%20FPS%20Nativo-3DDC84?style=for-the-badge&logo=android&logoColor=black)](#download-do-apk-android)
 [![Campanha](https://img.shields.io/badge/Campanha-5%20Fases%20%7C%204%20Dificuldades-FF8C24?style=for-the-badge)](#-5-fases-história--vilões-chefões)
@@ -16,6 +17,15 @@
 <img src="docs/screenshots/01_menu.png" alt="Tela Inicial Cadillac Zumbi" width="100%" />
 
 </div>
+
+---
+
+## ☁️ Jogar na Nuvem (Vercel — Navegador PC & Celular)
+
+O projeto inclui a versão completa em **HTML5 Canvas 60 FPS** na pasta [`web/`](./web) com configuração pronta em [`vercel.json`](./vercel.json) — basta conectar o repositório na **Vercel** para jogar direto no navegador, com:
+- Todas as **5 fases**, **4 dificuldades**, **Modo História**, **5 chefões** e **4 finais exclusivos**;
+- **Trilha sonora MP3 completa** + efeitos sintetizados via **Web Audio API**;
+- **1P e 2P Co-op Local** no teclado (PC) + **Controles Multi-Touch** automáticos no celular/tablet e **Tela Cheia**.
 
 ---
 
@@ -244,6 +254,8 @@ cadilac_zumbi/
 ├── iniciar_jogo.bat         # Atalho rápido para iniciar no Windows
 ├── compilar_android.bat     # Script para recompilar o APK Android
 ├── CadillacZumbi.apk        # APK Android pronto para instalar (18.0 MB, 5 fases + músicas + sprites)
+├── vercel.json              # Configuração de deploy estático na Vercel (pasta web/)
+├── web/                     # Versão Web completa em HTML5 Canvas 60 FPS (PC + Touch Mobile)
 ├── imagens/                 # Sprites HD e cenários das 5 fases
 ├── sons/                    # Trilhas MP3 e efeitos WAV
 ├── fontes/                  # Fonte do HUD

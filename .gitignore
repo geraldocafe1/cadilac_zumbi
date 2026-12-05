@@ -18,3 +18,7 @@ android_app/app/*.iml
 Thumbs.db
 *.tmp
 *.log
+
+# Build Web / Vercel
+dist/
+.vercel/
