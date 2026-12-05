@@ -111,85 +111,290 @@ HEROIS_CONFIG = [
 HEROIS_POR_ID = {h["id"]: h for h in HEROIS_CONFIG}
 
 
-# Configuracao das 3 Fases
+# Niveis de Dificuldade (afetam vidas, HP/dano/velocidade de inimigos, tempo e pontuacao!)
+DIFICULDADES_CONFIG = [
+    {
+        "id": "facil",
+        "nome": "FACIL",
+        "cor": (62, 224, 96),
+        "vidas": 4,
+        "hp_mult": 0.75,
+        "dano_mult": 0.75,
+        "vel_mult": 0.90,
+        "boss_cd_mult": 1.25,
+        "tempo_bonus": 20.0,
+        "pontos_mult": 0.85,
+        "desc": "4 vidas, inimigos mais leves e +20s no relogio",
+    },
+    {
+        "id": "normal",
+        "nome": "NORMAL",
+        "cor": (255, 215, 45),
+        "vidas": 3,
+        "hp_mult": 1.0,
+        "dano_mult": 1.0,
+        "vel_mult": 1.0,
+        "boss_cd_mult": 1.0,
+        "tempo_bonus": 0.0,
+        "pontos_mult": 1.0,
+        "desc": "Equilibrio classico de fliperama anos 90",
+    },
+    {
+        "id": "dificil",
+        "nome": "DIFICIL",
+        "cor": (255, 128, 36),
+        "vidas": 3,
+        "hp_mult": 1.28,
+        "dano_mult": 1.25,
+        "vel_mult": 1.12,
+        "boss_cd_mult": 0.82,
+        "tempo_bonus": -10.0,
+        "pontos_mult": 1.35,
+        "desc": "Viloes resistentes, chefes agressivos e pontos x1.35",
+    },
+    {
+        "id": "pesadelo",
+        "nome": "PESADELO",
+        "cor": (235, 52, 85),
+        "vidas": 2,
+        "hp_mult": 1.55,
+        "dano_mult": 1.45,
+        "vel_mult": 1.22,
+        "boss_cd_mult": 0.68,
+        "tempo_bonus": -15.0,
+        "pontos_mult": 1.75,
+        "desc": "Desafio extremo! 2 vidas, chefes furiosos e pontos x1.75",
+    },
+]
+
+
+# Finais exclusivos ao zerar as 5 fases com cada heroi!
+FINAIS_HEROIS = {
+    "leo": {
+        "titulo": "FINAL DO LEO — O GUARDIAO DAS RUAS",
+        "subtitulo": "A Cidade do Sol volta a ver o amanhecer!",
+        "cor": (55, 185, 255),
+        "linhas": [
+            "Com o Imperador Omega derrotado, Leo desativa o nucleo do Reator nos ultimos",
+            "segundos e escapa acelerando o Cadillac pelas ruinas sob o primeiro nascer do sol.",
+            "",
+            "Semanas depois, a cidade volta a respirar. Leo funda a Guarda da Aurora ao lado",
+            "dos sobreviventes, reconstruindo as avenidas que antes pertenciam a horda.",
+            "",
+            "Sempre que um sinal de perigo ecoa no horizonte, o ronco de um V8 turquesa",
+            "anuncia que as ruas ainda tem um protetor!",
+        ],
+    },
+    "kira": {
+        "titulo": "FINAL DA KIRA — A CENTELHA DA CURA",
+        "subtitulo": "Na velocidade de um raio, a esperanca renasce!",
+        "cor": (245, 72, 92),
+        "linhas": [
+            "Usando a sobrecarga eletrica de suas luvas, Kira inverte a polaridade do Reator",
+            "Omega e libera um pulso azul que neutraliza o virus Lazaro em toda a atmosfera!",
+            "",
+            "Os cientistas sobreviventes usam os dados coletados por Kira para criar a primeira",
+            "vacina definitiva contra a praga. O nome dela vira simbolo de liberdade.",
+            "",
+            "Sem perder um segundo, Kira ajusta a jaqueta vermelha e parte em alta velocidade",
+            "rumo as outras cidades sobreviventes — levando a cura como um relampago!",
+        ],
+    },
+    "brutus": {
+        "titulo": "FINAL DO BRUTUS — A LENDA DE FERRO",
+        "subtitulo": "O homem que venceu o apocalipse na base do punho!",
+        "cor": (255, 138, 38),
+        "linhas": [
+            "Com um ultimo Meteoro de Fogo e um golpe brutal de sua manopla blindada, Brutus",
+            "arremessa o Imperador Omega no abismo do reator, encerrando o pesadelo de vez!",
+            "",
+            "Entre fumaca e explosoes, seus oculos escuros sairam sem um unico arranhao.",
+            "Ele sai dirigindo o Cadillac pelos escombros sob aplausos de todos os sobreviventes.",
+            "",
+            "Hoje, nas rodovias do mundo inteiro, todos contam a lenda do gigante de ferro",
+            "que encarou o fim do mundo de frente... e venceu no soco!",
+        ],
+    },
+    "coop": {
+        "titulo": "FINAL CO-OP — OS HEROIS DO APOCALIPSE",
+        "subtitulo": "Nenhuma horda resiste a uma dupla invencivel!",
+        "cor": (255, 215, 45),
+        "linhas": [
+            "Lado a lado no coracao do Reator Omega, a dupla derruba o Imperador Omega com",
+            "uma combinacao lendaria de poderes e foge acelerando no Cadillac blindado!",
+            "",
+            "Juntos, os dois herois desligaram o Projeto Lazaro para sempre e libertaram",
+            "a Cidade do Sol da escuridao zumbi antes do colapso final.",
+            "",
+            "Suas marcas ficaram gravadas no asfalto — para sempre lembrados como os",
+            "verdadeiros campeoes do fliperama apocaliptico!",
+        ],
+    },
+}
+
+
+# Configuracao das 5 Fases com Historia + Viloes Progressivamente Mais Dificeis!
 FASES_CONFIG = [
     {
         "numero": 1,
+        "capitulo": "CAPITULO 1: O SURTO NA CIDADE DO SOL",
         "nome": "AVENIDA EM RUINAS",
-        "subtitulo": "Sobreviva a horda e derrote o Dr. Necro-Toxico!",
+        "subtitulo": "Rompa a quarentena e derrote o Dr. Necro-Toxico!",
+        "historia": [
+            "Ano 2036. O vazamento do Projeto Lazaro transformou a metropole em zona morta.",
+            "Um sinal de socorro veio do Reator Omega — o Cadillac blindado e nossa unica chance!",
+        ],
+        "fala_boss": "DR. NECRO: 'Ninguem passa da minha quarentena! Provem minha formula!'",
         "fundo": "imagens/cidade_apocalipse.png",
-        "comprimento": 3200.0,
+        "comprimento": 3000.0,
         "tempo_limite": 95.0,
         "cor_tema": (255, 140, 60),
-        "neblina": (255, 120, 40, 18),
+        "neblina": (255, 120, 40, 16),
         "tipos_zumbi": ["andarilho", "corredor"],
         "tipos_obstaculo": ["barricada", "barril", "carro", "barril", "barricada"],
         "emboscadas": [
-            {"x": 950.0, "onda": ["andarilho", "andarilho", "corredor", "andarilho"]},
-            {"x": 2050.0, "onda": ["andarilho", "corredor", "corredor", "andarilho", "andarilho"]},
+            {"x": 920.0, "onda": ["andarilho", "andarilho", "corredor", "andarilho"]},
+            {"x": 1950.0, "onda": ["andarilho", "corredor", "corredor", "andarilho", "andarilho"]},
         ],
         "boss": {
             "id": "necro",
             "nome": "DR. NECRO-TOXICO",
-            "titulo": "Bio-Cientista Mutante",
+            "titulo": "Bio-Cientista Mutante  [Nivel 1]",
             "hp": 340,
             "sprite": "imagens/boss_necro.png",
             "altura": 146,
-            "velocidade": 155.0,
+            "velocidade": 152.0,
             "cor": (120, 255, 70),
         },
     },
     {
         "numero": 2,
+        "capitulo": "CAPITULO 2: A ESTRADA DA MORTE",
         "nome": "RODOVIA TOXICA",
         "subtitulo": "Desvie do acido e encare o Carniceiro Blindado!",
+        "historia": [
+            "O primeiro bloqueio caiu! A rodovia esta coberta por gas toxico e motoqueiros.",
+            "No fim do viaduto espera o Carniceiro Blindado — o terror das estradas!",
+        ],
+        "fala_boss": "CARNICEIRO: 'Esta rodovia e minha! Vou amassar voce e esse Cadillac!'",
         "fundo": "imagens/fase2_rodovia.png",
-        "comprimento": 3600.0,
+        "comprimento": 3400.0,
         "tempo_limite": 100.0,
         "cor_tema": (75, 245, 130),
-        "neblina": (40, 220, 110, 20),
+        "neblina": (40, 220, 110, 18),
         "tipos_zumbi": ["andarilho", "corredor", "cuspidor"],
         "tipos_obstaculo": ["poca_acida", "barril", "barricada", "carro", "poca_acida"],
         "emboscadas": [
-            {"x": 1050.0, "onda": ["andarilho", "corredor", "cuspidor", "andarilho", "corredor"]},
-            {"x": 2300.0, "onda": ["corredor", "cuspidor", "andarilho", "corredor", "cuspidor", "andarilho"]},
+            {"x": 1000.0, "onda": ["andarilho", "corredor", "cuspidor", "andarilho", "corredor"]},
+            {"x": 2200.0, "onda": ["corredor", "cuspidor", "andarilho", "corredor", "cuspidor", "andarilho"]},
         ],
         "boss": {
             "id": "carniceiro",
             "nome": "CARNICEIRO BLINDADO",
-            "titulo": "Brutamontes da Rodovia",
-            "hp": 460,
+            "titulo": "Brutamontes da Rodovia  [Nivel 2]",
+            "hp": 470,
             "sprite": "imagens/boss_carniceiro.png",
             "altura": 168,
-            "velocidade": 175.0,
+            "velocidade": 172.0,
             "cor": (255, 110, 50),
         },
     },
     {
         "numero": 3,
+        "capitulo": "CAPITULO 3: O NAVIO FANTASMA",
+        "nome": "PORTO INFERNAL",
+        "subtitulo": "Impeca o Capitao Praga de espalhar o virus pelo mar!",
+        "historia": [
+            "Os arquivos do Dr. Necro revelaram que a praga chegou em conteineres no Porto!",
+            "O Capitao Praga prepara o ultimo cargueiro em chamas — pare-o no cais!",
+        ],
+        "fala_boss": "CAPITAO PRAGA: 'Minha ancora vai afundar sua alma neste cais maldito!'",
+        "fundo": "imagens/fase3_porto.png",
+        "comprimento": 3600.0,
+        "tempo_limite": 105.0,
+        "cor_tema": (255, 175, 55),
+        "neblina": (190, 95, 30, 18),
+        "tipos_zumbi": ["andarilho", "corredor", "cuspidor"],
+        "tipos_obstaculo": ["barril", "espinhos", "barricada", "carro", "poca_acida"],
+        "emboscadas": [
+            {"x": 960.0, "onda": ["corredor", "cuspidor", "andarilho", "corredor", "cuspidor"]},
+            {"x": 2300.0, "onda": ["corredor", "corredor", "cuspidor", "andarilho", "corredor", "cuspidor"]},
+        ],
+        "boss": {
+            "id": "capitao",
+            "nome": "CAPITAO PRAGA",
+            "titulo": "Corsario Mutante do Cais  [Nivel 3]",
+            "hp": 580,
+            "sprite": "imagens/boss_capitao.png",
+            "altura": 166,
+            "velocidade": 186.0,
+            "cor": (255, 195, 65),
+        },
+    },
+    {
+        "numero": 4,
+        "capitulo": "CAPITULO 4: A INVASAO DA FORTALEZA",
         "nome": "FORTALEZA DO APOCALIPSE",
-        "subtitulo": "Ataque final contra o Lorde Zumbi Ciborgue!",
+        "subtitulo": "Venca o Lorde Zumbi Ciborgue nos portoes da base!",
+        "historia": [
+            "O porto foi purificado! Agora invadimos a Fortaleza Militar da Corporacao Omega.",
+            "Nos portoes blindados, o Lorde Zumbi Ciborgue comanda as tropas da horda!",
+        ],
+        "fala_boss": "LORDE CIBORGUE: 'Carne e obsoleta! Meus circuitos vao apagar voces!'",
         "fundo": "imagens/fase3_laboratorio.png",
-        "comprimento": 4000.0,
+        "comprimento": 3850.0,
         "tempo_limite": 115.0,
         "cor_tema": (255, 65, 95),
-        "neblina": (220, 35, 55, 22),
+        "neblina": (220, 35, 55, 20),
         "tipos_zumbi": ["andarilho", "corredor", "cuspidor"],
         "tipos_obstaculo": ["espinhos", "barril", "barricada", "carro", "poca_acida", "espinhos"],
         "emboscadas": [
-            {"x": 950.0, "onda": ["corredor", "corredor", "cuspidor", "andarilho", "corredor"]},
-            {"x": 2050.0, "onda": ["cuspidor", "corredor", "andarilho", "cuspidor", "corredor", "andarilho"]},
-            {"x": 3000.0, "onda": ["corredor", "cuspidor", "corredor", "cuspidor", "andarilho", "corredor"]},
+            {"x": 920.0, "onda": ["corredor", "corredor", "cuspidor", "andarilho", "corredor"]},
+            {"x": 1950.0, "onda": ["cuspidor", "corredor", "andarilho", "cuspidor", "corredor", "andarilho"]},
+            {"x": 2880.0, "onda": ["corredor", "cuspidor", "corredor", "cuspidor", "andarilho", "corredor"]},
         ],
         "boss": {
             "id": "ciborgue",
             "nome": "LORDE ZUMBI CIBORGUE",
-            "titulo": "Soberano da Horda",
-            "hp": 600,
+            "titulo": "General Cibernetico  [Nivel 4]",
+            "hp": 700,
             "sprite": "imagens/boss_ciborgue.png",
-            "altura": 158,
-            "velocidade": 195.0,
+            "altura": 162,
+            "velocidade": 202.0,
             "cor": (190, 90, 255),
+        },
+    },
+    {
+        "numero": 5,
+        "capitulo": "CAPITULO FINAL: O COLAPSO DO REATOR",
+        "nome": "REATOR OMEGA",
+        "subtitulo": "Batalha final contra o IMPERADOR OMEGA!",
+        "historia": [
+            "O momento decisivo! No nucleo do Reator Omega desperta o Projeto Genese:",
+            "o IMPERADOR OMEGA — a mente suprema da praga. Destrua-o antes do colapso!",
+        ],
+        "fala_boss": "IMPERADOR OMEGA: 'EU SOU O NOVO MUNDO! AJOELHEM-SE PERANTE O FIM!'",
+        "fundo": "imagens/fase5_reator.png",
+        "comprimento": 4100.0,
+        "tempo_limite": 125.0,
+        "cor_tema": (205, 85, 255),
+        "neblina": (125, 30, 195, 20),
+        "tipos_zumbi": ["corredor", "cuspidor", "andarilho"],
+        "tipos_obstaculo": ["espinhos", "barril", "poca_acida", "barricada", "carro", "espinhos"],
+        "emboscadas": [
+            {"x": 980.0, "onda": ["corredor", "cuspidor", "corredor", "cuspidor", "andarilho", "corredor"]},
+            {"x": 2080.0, "onda": ["cuspidor", "corredor", "cuspidor", "corredor", "corredor", "cuspidor"]},
+            {"x": 3080.0, "onda": ["corredor", "cuspidor", "corredor", "cuspidor", "corredor", "andarilho"]},
+        ],
+        "boss": {
+            "id": "imperador",
+            "nome": "IMPERADOR OMEGA",
+            "titulo": "Tita Bio-Mecanico Supremo  [FINAL]",
+            "hp": 900,
+            "sprite": "imagens/boss_imperador.png",
+            "altura": 182,
+            "velocidade": 218.0,
+            "cor": (255, 190, 55),
         },
     },
 ]
@@ -775,7 +980,7 @@ class BombaMotoqueiro:
 class MotoqueiroVilao:
     """Vilao Motoqueiro Zumbi: cruza a rua soltando bombas e perde sangue a cada batida ate explodir!"""
 
-    def __init__(self, x, z, direcao=-1, fase_num=1):
+    def __init__(self, x, z, direcao=-1, fase_num=1, dif_cfg=None):
         self.x = x
         self.z = max(Z_MIN + 14, min(Z_MAX - 12, z))
         self.y = 0.0
@@ -789,9 +994,13 @@ class MotoqueiroVilao:
         self.hit_flash = 0.0
         self.stun_timer = 0.0
         self.nome = "Motoqueiro Bomba"
-        self.hp_max = 120 + (fase_num - 1) * 28
+        hp_m = dif_cfg["hp_mult"] if dif_cfg else 1.0
+        vel_m = dif_cfg["vel_mult"] if dif_cfg else 1.0
+        dano_m = dif_cfg["dano_mult"] if dif_cfg else 1.0
+        self.hp_max = int((120 + (fase_num - 1) * 24) * hp_m)
         self.hp = self.hp_max
-        self.velocidade = 265.0 + (fase_num - 1) * 25.0
+        self.velocidade = (260.0 + (fase_num - 1) * 20.0) * vel_m
+        self.dano_moto = max(10, int(16 * dano_m))
         self.pontos = 450
         self.bomba_cooldown = random.uniform(1.1, 1.9)
         self.contato_cooldown = 0.0
@@ -878,7 +1087,7 @@ class MotoqueiroVilao:
             for j in jogadores_vivos:
                 if not j.no_carro and abs(j.x - self.x) < 74 and abs(j.z - self.z) < 32 and j.y < 42:
                     self.contato_cooldown = 1.0
-                    return ("atropelou", j, 16, self.direcao)
+                    return ("atropelou", j, self.dano_moto, self.direcao)
         return None
 
     def draw(self, screen, cam_x, recursos):
@@ -952,7 +1161,7 @@ class CadillacEspecial:
 
 
 class Zumbi:
-    def __init__(self, x, z, tipo="andarilho"):
+    def __init__(self, x, z, tipo="andarilho", dif_cfg=None):
         self.x = x
         self.z = max(Z_MIN + 10, min(Z_MAX - 10, z))
         self.y = 0.0
@@ -970,12 +1179,22 @@ class Zumbi:
         self.morte_timer = 0.0
         self.morto = False
 
+        hp_m = dif_cfg["hp_mult"] if dif_cfg else 1.0
+        dano_m = dif_cfg["dano_mult"] if dif_cfg else 1.0
+        vel_m = dif_cfg["vel_mult"] if dif_cfg else 1.0
+
         if tipo == "corredor":
-            self.nome, self.hp_max, self.velocidade, self.dano, self.alcance, self.pontos = "Zumbi Corredor", 52, 195.0, 11, 62, 180
+            self.nome, self.hp_max, self.velocidade, self.dano, self.alcance, self.pontos = (
+                "Zumbi Corredor", int(52 * hp_m), 195.0 * vel_m, max(6, int(11 * dano_m)), 62, 180
+            )
         elif tipo == "cuspidor":
-            self.nome, self.hp_max, self.velocidade, self.dano, self.alcance, self.pontos = "Zumbi Toxico", 68, 112.0, 13, 380, 230
+            self.nome, self.hp_max, self.velocidade, self.dano, self.alcance, self.pontos = (
+                "Zumbi Toxico", int(68 * hp_m), 112.0 * vel_m, max(7, int(13 * dano_m)), 380, 230
+            )
         else:
-            self.nome, self.hp_max, self.velocidade, self.dano, self.alcance, self.pontos = "Zumbi Andarilho", 74, 108.0, 12, 64, 140
+            self.nome, self.hp_max, self.velocidade, self.dano, self.alcance, self.pontos = (
+                "Zumbi Andarilho", int(74 * hp_m), 108.0 * vel_m, max(6, int(12 * dano_m)), 64, 140
+            )
         self.hp = self.hp_max
 
     def levar_dano(self, dano, empurrao_x, empurrao_y=0.0):
@@ -1101,15 +1320,20 @@ class Zumbi:
 
 
 class ChefaoVilao:
-    def __init__(self, x, z, boss_cfg, mult_hp=1.0):
+    def __init__(self, x, z, boss_cfg, mult_hp=1.0, dif_cfg=None):
         self.cfg = boss_cfg
         self.id = boss_cfg["id"]
         self.nome = boss_cfg["nome"]
         self.titulo = boss_cfg["titulo"]
         self.cor = boss_cfg["cor"]
-        self.hp_max = int(boss_cfg["hp"] * mult_hp)
+        hp_d = dif_cfg["hp_mult"] if dif_cfg else 1.0
+        self.dano_mult = dif_cfg["dano_mult"] if dif_cfg else 1.0
+        self.cd_mult = dif_cfg["boss_cd_mult"] if dif_cfg else 1.0
+        vel_d = dif_cfg["vel_mult"] if dif_cfg else 1.0
+
+        self.hp_max = int(boss_cfg["hp"] * mult_hp * hp_d)
         self.hp = self.hp_max
-        self.velocidade = boss_cfg["velocidade"]
+        self.velocidade = boss_cfg["velocidade"] * vel_d
 
         self.x = x
         self.z = z
@@ -1126,7 +1350,7 @@ class ChefaoVilao:
 
         self.estado = "perseguir"
         self.estado_timer = 0.0
-        self.acao_cooldown = 2.0
+        self.acao_cooldown = 1.8 * self.cd_mult
         self.melee_cooldown = 0.8
         self.invocou_reforco = False
         self.furia = False
@@ -1168,8 +1392,12 @@ class ChefaoVilao:
                 self.vx = 0.0
                 if caiu and not self.morto:
                     self.estado = "perseguir"
-                    self.acao_cooldown = 1.6 if self.furia else 2.3
-                    eventos.append(("onda_choque", self.x, self.z, 22))
+                    self.acao_cooldown = (1.45 if self.furia else 2.1) * self.cd_mult
+                    dano_o = int(22 * self.dano_mult)
+                    eventos.append(("onda_choque", self.x, self.z, dano_o))
+                    if self.id == "imperador":
+                        # Imperador Omega cria onda dupla + explosao extra!
+                        eventos.append(("onda_choque", self.x + self.direcao * 90, self.z, dano_o))
         elif abs(self.vx) > 5.0 and self.estado != "investida":
             self.x += self.vx * dt
             self.vx *= max(0.0, 1.0 - dt * 8.0)
@@ -1206,9 +1434,9 @@ class ChefaoVilao:
 
             if self.melee_cooldown <= 0:
                 for j in jogadores_vivos:
-                    if abs(j.x - self.x) < 92 and abs(j.z - self.z) < 34 and j.y < 46:
-                        self.melee_cooldown = 1.05 if self.furia else 1.35
-                        eventos.append(("golpe_boss", j, self.z, 18))
+                    if abs(j.x - self.x) < 96 and abs(j.z - self.z) < 36 and j.y < 48:
+                        self.melee_cooldown = (0.95 if self.furia else 1.28) * self.cd_mult
+                        eventos.append(("golpe_boss", j, self.z, int(18 * self.dano_mult)))
                         break
 
             if self.acao_cooldown <= 0:
@@ -1226,55 +1454,86 @@ class ChefaoVilao:
                         eventos.append(("aviso_boss", self.x, self.z, "SALTO ESMAGADOR!"))
                     else:
                         self.estado, self.estado_timer = "preparar_investida", 0.52
-                else:
-                    if escolha < 0.48:
+                elif self.id == "capitao":
+                    if escolha < 0.36:
                         self.estado, self.estado_timer = "atirar", 0.42
+                    elif escolha < 0.68:
+                        self.estado = "salto_choque"
+                        self.vy = 485.0
+                        self.vx = max(-300.0, min(300.0, dx * 0.88))
+                        eventos.append(("aviso_boss", self.x, self.z, "ANCORA ESMAGADORA!"))
+                    else:
+                        self.estado, self.estado_timer = "preparar_investida", 0.48
+                elif self.id == "ciborgue":
+                    if escolha < 0.48:
+                        self.estado, self.estado_timer = "atirar", 0.40
                     elif escolha < 0.78:
-                        self.estado, self.estado_timer = "preparar_investida", 0.46
+                        self.estado, self.estado_timer = "preparar_investida", 0.44
                     else:
                         self.estado = "salto_choque"
                         self.vy = 490.0
                         self.vx = max(-310.0, min(310.0, dx * 0.9))
                         eventos.append(("aviso_boss", self.x, self.z, "IMPACTO CIBORGUE!"))
+                else:  # IMPERADOR OMEGA (Nivel Final!)
+                    if escolha < 0.42:
+                        self.estado, self.estado_timer = "atirar", 0.36
+                    elif escolha < 0.72:
+                        self.estado, self.estado_timer = "preparar_investida", 0.38
+                    else:
+                        self.estado = "salto_choque"
+                        self.vy = 520.0
+                        self.vx = max(-340.0, min(340.0, dx * 0.95))
+                        eventos.append(("aviso_boss", self.x, self.z, "COLAPSO OMEGA!"))
 
         elif self.estado == "preparar_investida":
             self.direcao = 1 if dx >= 0 else -1
             self.estado_timer -= dt
             if self.estado_timer <= 0:
-                self.estado, self.estado_timer = "investida", 0.68
-                self.vx = self.direcao * (560.0 if self.furia else 470.0)
+                self.estado = "investida"
+                self.estado_timer = 0.72 if self.id == "imperador" else 0.68
+                vel_inv = 640.0 if self.id == "imperador" else (560.0 if self.furia else 470.0)
+                self.vx = self.direcao * vel_inv
                 eventos.append(("aviso_boss", self.x, self.z, "INVESTIDA! DESVIE!"))
 
         elif self.estado == "investida":
             self.estado_timer -= dt
             self.x += self.vx * dt
             for j in jogadores_vivos:
-                if abs(j.x - self.x) < 76 and abs(j.z - self.z) < 34 and j.y < 52:
-                    eventos.append(("golpe_boss", j, self.z, 22))
+                if abs(j.x - self.x) < 78 and abs(j.z - self.z) < 35 and j.y < 52:
+                    eventos.append(("golpe_boss", j, self.z, int(22 * self.dano_mult)))
             if self.estado_timer <= 0:
                 self.estado, self.vx = "perseguir", 0.0
-                self.acao_cooldown = 1.5 if self.furia else 2.2
+                self.acao_cooldown = (1.35 if self.furia else 2.0) * self.cd_mult
 
         elif self.estado == "atirar":
             self.direcao = 1 if dx >= 0 else -1
             self.estado_timer -= dt
             if self.estado_timer <= 0:
-                if self.id == "necro":
-                    qtd = 3 if self.furia else 2
+                dano_p = int(17 * self.dano_mult)
+                if self.id in ("necro", "capitao"):
+                    qtd = (4 if self.id == "capitao" else 3) if self.furia else (3 if self.id == "capitao" else 2)
                     for i in range(qtd):
                         vz = (i - (qtd - 1) / 2.0) * 58.0
                         projeteis_inimigos.append(
-                            Projetil(self.x + self.direcao * 40, self.z, 52.0, self.direcao * (340.0 + i * 55.0), vz, 16, "inimigo", tipo="frasco")
+                            Projetil(self.x + self.direcao * 40, self.z, 52.0, self.direcao * (350.0 + i * 52.0), vz, dano_p, "inimigo", tipo="frasco")
                         )
-                    eventos.append(("aviso_boss", self.x, self.z, "BOMBA TOXICA!"))
+                    eventos.append(("aviso_boss", self.x, self.z, "CHUVA ACIDA!" if self.id == "capitao" else "BOMBA TOXICA!"))
+                elif self.id == "imperador":
+                    # Rajada quintupla de plasma supremo!
+                    leque = (-135.0, -68.0, 0.0, 68.0, 135.0) if self.furia else (-100.0, -50.0, 0.0, 50.0, 100.0)
+                    for vz in leque:
+                        projeteis_inimigos.append(
+                            Projetil(self.x + self.direcao * 46, self.z, 36.0, self.direcao * 510.0, vz, int(20 * self.dano_mult), "inimigo", tipo="plasma")
+                        )
+                    eventos.append(("aviso_boss", self.x, self.z, "TEMPESTADE OMEGA!"))
                 else:
                     for vz in (-85.0, 0.0, 85.0):
                         projeteis_inimigos.append(
-                            Projetil(self.x + self.direcao * 44, self.z, 36.0, self.direcao * 470.0, vz, 18, "inimigo", tipo="plasma")
+                            Projetil(self.x + self.direcao * 44, self.z, 36.0, self.direcao * 470.0, vz, dano_p, "inimigo", tipo="plasma")
                         )
                     eventos.append(("aviso_boss", self.x, self.z, "PLASMA NEGRO!"))
                 self.estado = "perseguir"
-                self.acao_cooldown = 1.65 if self.furia else 2.35
+                self.acao_cooldown = (1.45 if self.furia else 2.15) * self.cd_mult
 
         self.z = max(Z_MIN + 14, min(Z_MAX - 10, self.z))
         self.x = max(arena_min_x + 48, min(arena_max_x - 48, self.x))

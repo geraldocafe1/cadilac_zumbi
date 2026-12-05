@@ -7,12 +7,15 @@ import org.junit.Test
 
 class GameLogicTest {
   @Test
-  fun configuracaoTresFasesETresHerois() {
-    assertEquals(3, FASES_CONFIG.size)
+  fun configuracaoCincoFasesQuatroDificuldadesETresFinais() {
+    assertEquals(5, FASES_CONFIG.size)
+    assertEquals(4, DIFICULDADES_CONFIG.size)
     assertEquals(3, HEROIS_CONFIG.size)
-    assertEquals("leo", HEROIS_CONFIG[0].id)
-    assertEquals("kira", HEROIS_CONFIG[1].id)
-    assertEquals("brutus", HEROIS_CONFIG[2].id)
+    assertEquals(3, FINAIS_HEROIS.size)
+    assertEquals("capitao", FASES_CONFIG[2].boss.id)
+    assertEquals("imperador", FASES_CONFIG[4].boss.id)
+    assertTrue("Cada fase deve ter boss mais resistente", FASES_CONFIG[4].boss.hp > FASES_CONFIG[0].boss.hp)
+    assertTrue("Pesadelo deve dar mais HP ao boss", ChefaoVilao(0f, 480f, FASES_CONFIG[0].boss, DIFICULDADES_CONFIG[3]).hpMax > ChefaoVilao(0f, 480f, FASES_CONFIG[0].boss, DIFICULDADES_CONFIG[0]).hpMax)
   }
 
   @Test

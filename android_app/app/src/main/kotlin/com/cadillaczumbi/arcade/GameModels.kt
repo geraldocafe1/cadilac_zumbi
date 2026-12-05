@@ -83,23 +83,84 @@ val HEROIS_CONFIG = listOf(
   )
 )
 
+data class DificuldadeConfig(
+  val id: String, val nome: String, val cor: Int,
+  val vidas: Int, val hpMult: Float, val danoMult: Float,
+  val velMult: Float, val bossCdMult: Float,
+  val tempoBonus: Float, val pontosMult: Float, val desc: String
+)
+
+val DIFICULDADES_CONFIG = listOf(
+  DificuldadeConfig("facil", "FACIL", Color.rgb(62, 224, 96), 4, 0.75f, 0.75f, 0.90f, 1.25f, 20f, 0.85f, "4 vidas, inimigos mais leves e +20s no relogio"),
+  DificuldadeConfig("normal", "NORMAL", Color.rgb(255, 215, 45), 3, 1.0f, 1.0f, 1.0f, 1.0f, 0f, 1.0f, "Equilibrio classico de fliperama anos 90"),
+  DificuldadeConfig("dificil", "DIFICIL", Color.rgb(255, 128, 36), 3, 1.28f, 1.25f, 1.12f, 0.82f, -10f, 1.35f, "Viloes resistentes, chefes agressivos e pontos x1.35"),
+  DificuldadeConfig("pesadelo", "PESADELO", Color.rgb(235, 52, 85), 2, 1.55f, 1.45f, 1.22f, 0.68f, -15f, 1.75f, "Desafio extremo! 2 vidas, chefes furiosos e pontos x1.75")
+)
+
+data class FinalHeroi(val titulo: String, val subtitulo: String, val cor: Int, val linhas: List<String>)
+
+val FINAIS_HEROIS = mapOf(
+  "leo" to FinalHeroi(
+    "FINAL DO LEO — O GUARDIAO DAS RUAS",
+    "A Cidade do Sol volta a ver o amanhecer!",
+    Color.rgb(55, 185, 255),
+    listOf(
+      "Com o Imperador Omega derrotado, Leo desativa o nucleo do Reator nos",
+      "ultimos segundos e escapa acelerando o Cadillac sob o nascer do sol.",
+      "",
+      "Semanas depois, a cidade volta a respirar. Leo funda a Guarda da Aurora",
+      "ao lado dos sobreviventes, reconstruindo as avenidas da metropole.",
+      "",
+      "Sempre que o perigo ecoa no horizonte, o ronco de um V8 turquesa",
+      "anuncia que as ruas ainda tem um protetor!"
+    )
+  ),
+  "kira" to FinalHeroi(
+    "FINAL DA KIRA — A CENTELHA DA CURA",
+    "Na velocidade de um raio, a esperanca renasce!",
+    Color.rgb(245, 72, 92),
+    listOf(
+      "Usando a sobrecarga eletrica de suas luvas, Kira inverte o Reator Omega",
+      "e libera um pulso azul que neutraliza o virus Lazaro na atmosfera!",
+      "",
+      "Os cientistas sobreviventes transformam os dados de Kira na primeira",
+      "vacina definitiva contra a praga. Seu nome vira simbolo de liberdade.",
+      "",
+      "Sem perder um segundo, Kira ajusta a jaqueta vermelha e parte veloz",
+      "rumo a outras cidades — levando a cura na velocidade de um raio!"
+    )
+  ),
+  "brutus" to FinalHeroi(
+    "FINAL DO BRUTUS — A LENDA DE FERRO",
+    "O homem que venceu o apocalipse na base do punho!",
+    Color.rgb(255, 138, 38),
+    listOf(
+      "Com um ultimo Meteoro de Fogo e sua manopla blindada, Brutus arremessa",
+      "o Imperador Omega no abismo do reator, encerrando o pesadelo de vez!",
+      "",
+      "Mesmo entre fumaca e explosoes, seus oculos escuros sairam intactos.",
+      "Ele cruza os escombros no Cadillac sob aplausos dos sobreviventes.",
+      "",
+      "Hoje, nas rodovias do mundo inteiro, contam a lenda do gigante de",
+      "ferro que encarou o fim do mundo de frente... e venceu no soco!"
+    )
+  )
+)
+
 data class EmboscadaConfig(val x: Float, val onda: List<String>, var ativada: Boolean = false)
 
 data class BossConfig(
-  val id: String,
-  val nome: String,
-  val titulo: String,
-  val hp: Int,
-  val spriteAsset: String,
-  val altura: Int,
-  val velocidade: Float,
-  val cor: Int
+  val id: String, val nome: String, val titulo: String, val hp: Int,
+  val spriteAsset: String, val altura: Int, val velocidade: Float, val cor: Int
 )
 
 data class FaseConfig(
   val numero: Int,
+  val capitulo: String,
   val nome: String,
   val subtitulo: String,
+  val historia: List<String>,
+  val falaBoss: String,
   val fundoAsset: String,
   val comprimento: Float,
   val tempoLimite: Float,
@@ -114,67 +175,110 @@ data class FaseConfig(
 val FASES_CONFIG = listOf(
   FaseConfig(
     numero = 1,
+    capitulo = "CAPITULO 1: O SURTO NA CIDADE DO SOL",
     nome = "AVENIDA EM RUINAS",
-    subtitulo = "Sobreviva a horda e derrote o Dr. Necro-Toxico!",
+    subtitulo = "Rompa a quarentena e derrote o Dr. Necro-Toxico!",
+    historia = listOf(
+      "Ano 2036. O vazamento do Projeto Lazaro transformou a metropole em zona morta.",
+      "Um sinal de socorro veio do Reator Omega — o Cadillac blindado e nossa chance!"
+    ),
+    falaBoss = "DR. NECRO: 'Ninguem passa da minha quarentena! Provem minha formula!'",
     fundoAsset = "sprites/bg_fase1.png",
-    comprimento = 3200f,
-    tempoLimite = 95f,
-    corTema = Color.rgb(255, 140, 60),
-    neblinaCor = Color.argb(18, 255, 120, 40),
+    comprimento = 3000f, tempoLimite = 95f,
+    corTema = Color.rgb(255, 140, 60), neblinaCor = Color.argb(16, 255, 120, 40),
     tiposZumbi = listOf("andarilho", "corredor"),
     tiposObstaculo = listOf("barricada", "barril", "carro", "barril", "barricada"),
     emboscadas = listOf(
-      950f to listOf("andarilho", "andarilho", "corredor", "andarilho"),
-      2050f to listOf("andarilho", "corredor", "corredor", "andarilho", "andarilho")
+      920f to listOf("andarilho", "andarilho", "corredor", "andarilho"),
+      1950f to listOf("andarilho", "corredor", "corredor", "andarilho", "andarilho")
     ),
-    boss = BossConfig(
-      id = "necro", nome = "DR. NECRO-TOXICO", titulo = "Bio-Cientista Mutante",
-      hp = 340, spriteAsset = "sprites/boss_necro.png", altura = 148, velocidade = 155f,
-      cor = Color.rgb(120, 255, 70)
-    )
+    boss = BossConfig("necro", "DR. NECRO-TOXICO", "Bio-Cientista Mutante [Nivel 1]", 340, "sprites/boss_necro.png", 148, 152f, Color.rgb(120, 255, 70))
   ),
   FaseConfig(
     numero = 2,
+    capitulo = "CAPITULO 2: A ESTRADA DA MORTE",
     nome = "RODOVIA TOXICA",
     subtitulo = "Desvie do acido e encare o Carniceiro Blindado!",
+    historia = listOf(
+      "O primeiro bloqueio caiu! A rodovia esta coberta por gas toxico e motoqueiros.",
+      "No fim do viaduto espera o Carniceiro Blindado — o terror das estradas!"
+    ),
+    falaBoss = "CARNICEIRO: 'Esta rodovia e minha! Vou amassar voce e esse Cadillac!'",
     fundoAsset = "sprites/bg_fase2.png",
-    comprimento = 3600f,
-    tempoLimite = 100f,
-    corTema = Color.rgb(75, 245, 130),
-    neblinaCor = Color.argb(20, 40, 220, 110),
+    comprimento = 3400f, tempoLimite = 100f,
+    corTema = Color.rgb(75, 245, 130), neblinaCor = Color.argb(18, 40, 220, 110),
     tiposZumbi = listOf("andarilho", "corredor", "cuspidor"),
     tiposObstaculo = listOf("poca_acida", "barril", "barricada", "carro", "poca_acida"),
     emboscadas = listOf(
-      1050f to listOf("andarilho", "corredor", "cuspidor", "andarilho", "corredor"),
-      2300f to listOf("corredor", "cuspidor", "andarilho", "corredor", "cuspidor", "andarilho")
+      1000f to listOf("andarilho", "corredor", "cuspidor", "andarilho", "corredor"),
+      2200f to listOf("corredor", "cuspidor", "andarilho", "corredor", "cuspidor", "andarilho")
     ),
-    boss = BossConfig(
-      id = "carniceiro", nome = "CARNICEIRO BLINDADO", titulo = "Brutamontes da Rodovia",
-      hp = 460, spriteAsset = "sprites/boss_carniceiro.png", altura = 168, velocidade = 175f,
-      cor = Color.rgb(255, 110, 50)
-    )
+    boss = BossConfig("carniceiro", "CARNICEIRO BLINDADO", "Brutamontes da Rodovia [Nivel 2]", 470, "sprites/boss_carniceiro.png", 168, 172f, Color.rgb(255, 110, 50))
   ),
   FaseConfig(
     numero = 3,
+    capitulo = "CAPITULO 3: O NAVIO FANTASMA",
+    nome = "PORTO INFERNAL",
+    subtitulo = "Impeca o Capitao Praga de espalhar o virus pelo mar!",
+    historia = listOf(
+      "Os arquivos do Dr. Necro revelaram que a praga chegou em conteineres no Porto!",
+      "O Capitao Praga prepara o cargueiro em chamas — pare-o no cais!"
+    ),
+    falaBoss = "CAPITAO PRAGA: 'Minha ancora vai afundar sua alma neste cais maldito!'",
+    fundoAsset = "sprites/bg_fase3_porto.png",
+    comprimento = 3600f, tempoLimite = 105f,
+    corTema = Color.rgb(255, 175, 55), neblinaCor = Color.argb(18, 190, 95, 30),
+    tiposZumbi = listOf("andarilho", "corredor", "cuspidor"),
+    tiposObstaculo = listOf("barril", "espinhos", "barricada", "carro", "poca_acida"),
+    emboscadas = listOf(
+      960f to listOf("corredor", "cuspidor", "andarilho", "corredor", "cuspidor"),
+      2300f to listOf("corredor", "corredor", "cuspidor", "andarilho", "corredor", "cuspidor")
+    ),
+    boss = BossConfig("capitao", "CAPITAO PRAGA", "Corsario Mutante do Cais [Nivel 3]", 580, "sprites/boss_capitao.png", 166, 186f, Color.rgb(255, 195, 65))
+  ),
+  FaseConfig(
+    numero = 4,
+    capitulo = "CAPITULO 4: A INVASAO DA FORTALEZA",
     nome = "FORTALEZA DO APOCALIPSE",
-    subtitulo = "Ataque final contra o Lorde Zumbi Ciborgue!",
+    subtitulo = "Venca o Lorde Zumbi Ciborgue nos portoes da base!",
+    historia = listOf(
+      "O porto foi purificado! Agora invadimos a Fortaleza Militar da Corporacao Omega.",
+      "Nos portoes blindados, o Lorde Zumbi Ciborgue comanda as tropas da horda!"
+    ),
+    falaBoss = "LORDE CIBORGUE: 'Carne e obsoleta! Meus circuitos vao apagar voce!'",
     fundoAsset = "sprites/bg_fase3.png",
-    comprimento = 4000f,
-    tempoLimite = 115f,
-    corTema = Color.rgb(255, 65, 95),
-    neblinaCor = Color.argb(22, 220, 35, 55),
+    comprimento = 3850f, tempoLimite = 115f,
+    corTema = Color.rgb(255, 65, 95), neblinaCor = Color.argb(20, 220, 35, 55),
     tiposZumbi = listOf("andarilho", "corredor", "cuspidor"),
     tiposObstaculo = listOf("espinhos", "barril", "barricada", "carro", "poca_acida", "espinhos"),
     emboscadas = listOf(
-      950f to listOf("corredor", "corredor", "cuspidor", "andarilho", "corredor"),
-      2050f to listOf("cuspidor", "corredor", "andarilho", "cuspidor", "corredor", "andarilho"),
-      3000f to listOf("corredor", "cuspidor", "corredor", "cuspidor", "andarilho", "corredor")
+      920f to listOf("corredor", "corredor", "cuspidor", "andarilho", "corredor"),
+      1950f to listOf("cuspidor", "corredor", "andarilho", "cuspidor", "corredor", "andarilho"),
+      2880f to listOf("corredor", "cuspidor", "corredor", "cuspidor", "andarilho", "corredor")
     ),
-    boss = BossConfig(
-      id = "ciborgue", nome = "LORDE ZUMBI CIBORGUE", titulo = "Soberano da Horda",
-      hp = 600, spriteAsset = "sprites/boss_ciborgue.png", altura = 158, velocidade = 195f,
-      cor = Color.rgb(190, 90, 255)
-    )
+    boss = BossConfig("ciborgue", "LORDE ZUMBI CIBORGUE", "General Cibernetico [Nivel 4]", 700, "sprites/boss_ciborgue.png", 162, 202f, Color.rgb(190, 90, 255))
+  ),
+  FaseConfig(
+    numero = 5,
+    capitulo = "CAPITULO FINAL: O COLAPSO DO REATOR",
+    nome = "REATOR OMEGA",
+    subtitulo = "Batalha final contra o IMPERADOR OMEGA!",
+    historia = listOf(
+      "O momento decisivo! No nucleo do Reator Omega desperta o Projeto Genese:",
+      "o IMPERADOR OMEGA — a mente suprema da praga. Destrua-o antes do colapso!"
+    ),
+    falaBoss = "IMPERADOR OMEGA: 'EU SOU O NOVO MUNDO! AJOELHE-SE PERANTE O FIM!'",
+    fundoAsset = "sprites/bg_fase5_reator.png",
+    comprimento = 4100f, tempoLimite = 125f,
+    corTema = Color.rgb(205, 85, 255), neblinaCor = Color.argb(20, 125, 30, 195),
+    tiposZumbi = listOf("corredor", "cuspidor", "andarilho"),
+    tiposObstaculo = listOf("espinhos", "barril", "poca_acida", "barricada", "carro", "espinhos"),
+    emboscadas = listOf(
+      980f to listOf("corredor", "cuspidor", "corredor", "cuspidor", "andarilho", "corredor"),
+      2080f to listOf("cuspidor", "corredor", "cuspidor", "corredor", "corredor", "cuspidor"),
+      3080f to listOf("corredor", "cuspidor", "corredor", "cuspidor", "corredor", "andarilho")
+    ),
+    boss = BossConfig("imperador", "IMPERADOR OMEGA", "Tita Bio-Mecanico Supremo [FINAL]", 900, "sprites/boss_imperador.png", 182, 218f, Color.rgb(255, 190, 55))
   )
 )
 
@@ -334,16 +438,17 @@ class BombaMotoqueiro(var x: Float, zInicial: Float, var vx: Float, var vz: Floa
   }
 }
 
-class MotoqueiroVilao(var x: Float, zInicial: Float, var direcao: Int = -1, faseNum: Int = 1) {
+class MotoqueiroVilao(var x: Float, zInicial: Float, var direcao: Int = -1, faseNum: Int = 1, dif: DificuldadeConfig = DIFICULDADES_CONFIG[1]) {
   var z: Float = zInicial.coerceIn(Z_MIN + 14f, Z_MAX - 12f)
   var y = 0f; var vx = 0f; var vy = 0f
   var tempo = Random.nextFloat() * 5f
   var ativo = true; var morto = false; var morteTimer = 0f
   var hitFlash = 0f; var stunTimer = 0f
   val nome = "Motoqueiro Bomba"
-  val hpMax = 120 + (faseNum - 1) * 28
+  val hpMax = ((120 + (faseNum - 1) * 24) * dif.hpMult).toInt()
   var hp = hpMax
-  val velocidade = 265f + (faseNum - 1) * 25f
+  val velocidade = (260f + (faseNum - 1) * 20f) * dif.velMult
+  val danoMoto = max(10, (16 * dif.danoMult).toInt())
   val pontos = 450
   var bombaCooldown = 1.1f + Random.nextFloat() * 0.8f
   var contatoCooldown = 0f
@@ -440,7 +545,7 @@ class OndaChoque(val x: Float, val z: Float, val dano: Int, val cor: Int) {
   }
 }
 
-class Zumbi(var x: Float, zInicial: Float, val tipo: String) {
+class Zumbi(var x: Float, zInicial: Float, val tipo: String, dif: DificuldadeConfig = DIFICULDADES_CONFIG[1]) {
   var z: Float = zInicial.coerceIn(Z_MIN + 10f, Z_MAX - 10f)
   var y = 0f; var vx = 0f; var vy = 0f
   var direcao = -1
@@ -458,9 +563,9 @@ class Zumbi(var x: Float, zInicial: Float, val tipo: String) {
 
   init {
     when (tipo) {
-      "corredor" -> { nome = "Zumbi Corredor"; hpMax = 52; velocidade = 195f; dano = 11; alcance = 62f; pontos = 180 }
-      "cuspidor" -> { nome = "Zumbi Toxico"; hpMax = 68; velocidade = 112f; dano = 13; alcance = 380f; pontos = 230 }
-      else -> { nome = "Zumbi Andarilho"; hpMax = 74; velocidade = 108f; dano = 12; alcance = 64f; pontos = 140 }
+      "corredor" -> { nome = "Zumbi Corredor"; hpMax = (52 * dif.hpMult).toInt(); velocidade = 195f * dif.velMult; dano = max(6, (11 * dif.danoMult).toInt()); alcance = 62f; pontos = 180 }
+      "cuspidor" -> { nome = "Zumbi Toxico"; hpMax = (68 * dif.hpMult).toInt(); velocidade = 112f * dif.velMult; dano = max(7, (13 * dif.danoMult).toInt()); alcance = 380f; pontos = 230 }
+      else -> { nome = "Zumbi Andarilho"; hpMax = (74 * dif.hpMult).toInt(); velocidade = 108f * dif.velMult; dano = max(6, (12 * dif.danoMult).toInt()); alcance = 64f; pontos = 140 }
     }
     hp = hpMax
   }
@@ -527,14 +632,16 @@ class Zumbi(var x: Float, zInicial: Float, val tipo: String) {
 
 data class EventoBoss(val tipo: String, val x: Float, val z: Float, val valor: Int = 0, val texto: String = "")
 
-class ChefaoVilao(var x: Float, var z: Float, val cfg: BossConfig) {
+class ChefaoVilao(var x: Float, var z: Float, val cfg: BossConfig, dif: DificuldadeConfig = DIFICULDADES_CONFIG[1]) {
   val id = cfg.id; val nome = cfg.nome; val titulo = cfg.titulo; val cor = cfg.cor
-  val hpMax = cfg.hp; var hp = cfg.hp; val velocidade = cfg.velocidade
+  val danoMult = dif.danoMult; val cdMult = dif.bossCdMult
+  val hpMax = (cfg.hp * dif.hpMult).toInt(); var hp = hpMax
+  val velocidade = cfg.velocidade * dif.velMult
   var y = 0f; var vx = 0f; var vy = 0f; var direcao = -1; var tempo = 0f
   var ativo = true; var morto = false; var morteTimer = 0f
   var hitFlash = 0f; var stunTimer = 0f
   var estado = "perseguir"; var estadoTimer = 0f
-  var acaoCooldown = 2.0f; var meleeCooldown = 0.8f
+  var acaoCooldown = 1.8f * cdMult; var meleeCooldown = 0.8f
   var invocouReforco = false; var furia = false
 
   fun levarDano(d: Int, empX: Float, empY: Float = 0f): Boolean {
@@ -564,8 +671,10 @@ class ChefaoVilao(var x: Float, var z: Float, val cfg: BossConfig) {
         val caiuSalto = estado == "salto_choque"
         vy = 0f; vx = 0f
         if (caiuSalto && !morto) {
-          estado = "perseguir"; acaoCooldown = if (furia) 1.6f else 2.3f
-          eventos.add(EventoBoss("onda_choque", x, z, 22))
+          estado = "perseguir"; acaoCooldown = (if (furia) 1.45f else 2.1f) * cdMult
+          val danoO = (22 * danoMult).toInt()
+          eventos.add(EventoBoss("onda_choque", x, z, danoO))
+          if (id == "imperador") eventos.add(EventoBoss("onda_choque", x + direcao * 90f, z, danoO))
         }
       }
     } else if (abs(vx) > 5f && estado != "investida") {
@@ -592,9 +701,9 @@ class ChefaoVilao(var x: Float, var z: Float, val cfg: BossConfig) {
       "perseguir" -> {
         if (abs(dx) > 85f) x += direcao * vel * dt
         if (abs(dz) > 12f) z += sign(dz) * min(abs(dz), vel * 0.68f * dt)
-        if (abs(dx) < 92f && abs(dz) < 34f && meleeCooldown <= 0f && heroi.vivo()) {
-          meleeCooldown = if (furia) 1.05f else 1.35f
-          if (heroi.y < 46f) eventos.add(EventoBoss("golpe_boss", x, z, 18))
+        if (abs(dx) < 96f && abs(dz) < 36f && meleeCooldown <= 0f && heroi.vivo()) {
+          meleeCooldown = (if (furia) 0.95f else 1.28f) * cdMult
+          if (heroi.y < 48f) eventos.add(EventoBoss("golpe_boss", x, z, (18 * danoMult).toInt()))
         }
         if (acaoCooldown <= 0f && heroi.vivo()) {
           val escolha = Random.nextFloat()
@@ -604,12 +713,28 @@ class ChefaoVilao(var x: Float, var z: Float, val cfg: BossConfig) {
               estado = "salto_choque"; vy = 470f; vx = (dx * 0.85f).coerceIn(-280f, 280f)
               eventos.add(EventoBoss("aviso_boss", x, z, texto = "SALTO ESMAGADOR!"))
             } else { estado = "preparar_investida"; estadoTimer = 0.52f }
-            else -> when {
-              escolha < 0.48f -> { estado = "atirar"; estadoTimer = 0.42f }
-              escolha < 0.78f -> { estado = "preparar_investida"; estadoTimer = 0.46f }
+            "capitao" -> when {
+              escolha < 0.36f -> { estado = "atirar"; estadoTimer = 0.42f }
+              escolha < 0.68f -> {
+                estado = "salto_choque"; vy = 485f; vx = (dx * 0.88f).coerceIn(-300f, 300f)
+                eventos.add(EventoBoss("aviso_boss", x, z, texto = "ANCORA ESMAGADORA!"))
+              }
+              else -> { estado = "preparar_investida"; estadoTimer = 0.48f }
+            }
+            "ciborgue" -> when {
+              escolha < 0.48f -> { estado = "atirar"; estadoTimer = 0.40f }
+              escolha < 0.78f -> { estado = "preparar_investida"; estadoTimer = 0.44f }
               else -> {
                 estado = "salto_choque"; vy = 490f; vx = (dx * 0.9f).coerceIn(-310f, 310f)
                 eventos.add(EventoBoss("aviso_boss", x, z, texto = "IMPACTO CIBORGUE!"))
+              }
+            }
+            else -> when { // IMPERADOR OMEGA
+              escolha < 0.42f -> { estado = "atirar"; estadoTimer = 0.36f }
+              escolha < 0.72f -> { estado = "preparar_investida"; estadoTimer = 0.38f }
+              else -> {
+                estado = "salto_choque"; vy = 520f; vx = (dx * 0.95f).coerceIn(-340f, 340f)
+                eventos.add(EventoBoss("aviso_boss", x, z, texto = "COLAPSO OMEGA!"))
               }
             }
           }
@@ -618,33 +743,44 @@ class ChefaoVilao(var x: Float, var z: Float, val cfg: BossConfig) {
       "preparar_investida" -> {
         direcao = if (dx >= 0f) 1 else -1; estadoTimer -= dt
         if (estadoTimer <= 0f) {
-          estado = "investida"; estadoTimer = 0.68f
-          vx = direcao * if (furia) 560f else 470f
+          estado = "investida"; estadoTimer = if (id == "imperador") 0.72f else 0.68f
+          vx = direcao * if (id == "imperador") 640f else if (furia) 560f else 470f
           eventos.add(EventoBoss("aviso_boss", x, z, texto = "INVESTIDA! DESVIE!"))
         }
       }
       "investida" -> {
         estadoTimer -= dt; x += vx * dt
-        if (abs(heroi.x - x) < 76f && abs(heroi.z - z) < 34f && heroi.y < 52f) eventos.add(EventoBoss("golpe_boss", x, z, 22))
-        if (estadoTimer <= 0f) { estado = "perseguir"; vx = 0f; acaoCooldown = if (furia) 1.5f else 2.2f }
+        if (abs(heroi.x - x) < 78f && abs(heroi.z - z) < 35f && heroi.y < 52f) eventos.add(EventoBoss("golpe_boss", x, z, (22 * danoMult).toInt()))
+        if (estadoTimer <= 0f) { estado = "perseguir"; vx = 0f; acaoCooldown = (if (furia) 1.35f else 2.0f) * cdMult }
       }
       "atirar" -> {
         direcao = if (dx >= 0f) 1 else -1; estadoTimer -= dt
         if (estadoTimer <= 0f) {
-          if (id == "necro") {
-            val qtd = if (furia) 3 else 2
-            for (i in 0 until qtd) {
-              val vz = (i - (qtd - 1) / 2f) * 58f
-              projeteisInimigos.add(Projetil(x + direcao * 40f, z, 52f, direcao * (340f + i * 55f), vz, 16, "inimigo", "frasco"))
+          val danoP = (17 * danoMult).toInt()
+          when (id) {
+            "necro", "capitao" -> {
+              val qtd = if (furia) (if (id == "capitao") 4 else 3) else (if (id == "capitao") 3 else 2)
+              for (i in 0 until qtd) {
+                val vz = (i - (qtd - 1) / 2f) * 58f
+                projeteisInimigos.add(Projetil(x + direcao * 40f, z, 52f, direcao * (350f + i * 52f), vz, danoP, "inimigo", "frasco"))
+              }
+              eventos.add(EventoBoss("aviso_boss", x, z, texto = if (id == "capitao") "CHUVA ACIDA!" else "BOMBA TOXICA!"))
             }
-            eventos.add(EventoBoss("aviso_boss", x, z, texto = "BOMBA TOXICA!"))
-          } else {
-            for (vz in floatArrayOf(-85f, 0f, 85f)) {
-              projeteisInimigos.add(Projetil(x + direcao * 44f, z, 36f, direcao * 470f, vz, 18, "inimigo", "plasma"))
+            "imperador" -> {
+              val leque = if (furia) floatArrayOf(-135f, -68f, 0f, 68f, 135f) else floatArrayOf(-100f, -50f, 0f, 50f, 100f)
+              for (vz in leque) {
+                projeteisInimigos.add(Projetil(x + direcao * 46f, z, 36f, direcao * 510f, vz, (20 * danoMult).toInt(), "inimigo", "plasma"))
+              }
+              eventos.add(EventoBoss("aviso_boss", x, z, texto = "TEMPESTADE OMEGA!"))
             }
-            eventos.add(EventoBoss("aviso_boss", x, z, texto = "PLASMA NEGRO!"))
+            else -> {
+              for (vz in floatArrayOf(-85f, 0f, 85f)) {
+                projeteisInimigos.add(Projetil(x + direcao * 44f, z, 36f, direcao * 470f, vz, danoP, "inimigo", "plasma"))
+              }
+              eventos.add(EventoBoss("aviso_boss", x, z, texto = "PLASMA NEGRO!"))
+            }
           }
-          estado = "perseguir"; acaoCooldown = if (furia) 1.65f else 2.35f
+          estado = "perseguir"; acaoCooldown = (if (furia) 1.45f else 2.15f) * cdMult
         }
       }
     }

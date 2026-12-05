@@ -33,12 +33,15 @@ class CadillacZumbiView(context: Context) : SurfaceView(context), SurfaceHolder.
   private var gameThread: Thread? = null
 
   // Estado de telas
-  private var tela = "menu" // menu, selecao, controles, jogando, pausado, fase_concluida, gameover, vitoria
+  private var tela = "menu" // menu, selecao, historia, controles, jogando, pausado, fase_concluida, gameover, vitoria
   private var faseSelecionada = 0
+  private var difIdx = 1 // 0: Facil, 1: Normal, 2: Dificil, 3: Pesadelo
   private var heroiSelecionadoIdx = 0
+  private var historiaManterStatus = false
   private var menuScroll = 0f
   private var tempoGlobal = 0f
   private var recorde = prefs.getInt("recorde", 0)
+  private val difCfg get() = DIFICULDADES_CONFIG[difIdx]
 
   // Estado da partida
   private val heroi = JogadorHeroi(HEROIS_CONFIG[0])
@@ -111,12 +114,15 @@ class CadillacZumbiView(context: Context) : SurfaceView(context), SurfaceHolder.
   private val btnSomRect = RectF(1070f, 102f, 1124f, 146f)
 
   // Botoes Menu & Selecao
-  private val menuBtnJogar = RectF(365f, 194f, 835f, 248f)
-  private val menuBtnFaseEsq = RectF(365f, 262f, 435f, 316f)
-  private val menuBtnFaseCentro = RectF(440f, 262f, 760f, 316f)
-  private val menuBtnFaseDir = RectF(765f, 262f, 835f, 316f)
-  private val menuBtnControles = RectF(365f, 330f, 835f, 384f)
-  private val menuBtnSom = RectF(365f, 398f, 835f, 450f)
+  private val menuBtnJogar = RectF(355f, 178f, 845f, 228f)
+  private val menuBtnDifEsq = RectF(355f, 238f, 425f, 286f)
+  private val menuBtnDifCentro = RectF(430f, 238f, 770f, 286f)
+  private val menuBtnDifDir = RectF(775f, 238f, 845f, 286f)
+  private val menuBtnFaseEsq = RectF(355f, 296f, 425f, 344f)
+  private val menuBtnFaseCentro = RectF(430f, 296f, 770f, 344f)
+  private val menuBtnFaseDir = RectF(775f, 296f, 845f, 344f)
+  private val menuBtnControles = RectF(355f, 354f, 845f, 400f)
+  private val menuBtnSom = RectF(355f, 410f, 845f, 456f)
 
   private val selCards = listOf(
     RectF(60f, 88f, 400f, 492f),
@@ -231,19 +237,24 @@ class CadillacZumbiView(context: Context) : SurfaceView(context), SurfaceHolder.
   private fun iniciarCampanha(faseInicial: Int) {
     heroi.definirHeroi(HEROIS_CONFIG[heroiSelecionadoIdx])
     heroi.resetarFase(180f, 485f, manterStatus = false)
-    carregarFase(faseInicial, manterStatus = false)
-    tela = "jogando"
+    faseIdx = faseInicial.coerceIn(0, FASES_CONFIG.lastIndex)
+    faseCfg = FASES_CONFIG[faseIdx]
+    historiaManterStatus = false
+    tela = "historia"
+    audio.tocarMusica("menu")
   }
 
   private fun carregarFase(idx: Int, manterStatus: Boolean) {
     faseIdx = idx.coerceIn(0, FASES_CONFIG.lastIndex)
     faseCfg = FASES_CONFIG[faseIdx]
+    val dif = difCfg
     heroi.resetarFase(180f, 485f, manterStatus = manterStatus)
+    if (!manterStatus) heroi.vidas = dif.vidas
     hpVisual = heroi.hp.toFloat()
 
     camX = 0f; arenaTravada = false; arenaMinX = 0f
     arenaMaxX = faseCfg.comprimento + VIRTUAL_W * 0.55f
-    tempoRestante = faseCfg.tempoLimite; timerAlertaSom = 0f; goTimer = 1.8f
+    tempoRestante = max(55f, faseCfg.tempoLimite + dif.tempoBonus); timerAlertaSom = 0f; goTimer = 1.8f
     hitstop = 0f; shakeTimer = 0f
 
     obstaculos.clear(); zumbis.clear(); motoqueiros.clear(); bombas.clear(); boss = null; bossSpawnado = false
@@ -256,11 +267,11 @@ class CadillacZumbiView(context: Context) : SurfaceView(context), SurfaceHolder.
 
     popularObstaculos()
     for (i in 0 until 3) {
-      zumbis.add(Zumbi(680f + i * 165f, randRange(Z_MIN + 20f, Z_MAX - 20f), faseCfg.tiposZumbi.random()))
+      zumbis.add(Zumbi(680f + i * 165f, randRange(Z_MIN + 20f, Z_MAX - 20f), faseCfg.tiposZumbi.random(), dif))
     }
-    motoqueiros.add(MotoqueiroVilao(1060f, 495f, -1, faseCfg.numero))
+    motoqueiros.add(MotoqueiroVilao(1060f, 495f, -1, faseCfg.numero, dif))
     audio.tocarMusica("fase")
-    mostrarBanner("FASE ${faseCfg.numero}: ${faseCfg.nome}", faseCfg.subtitulo, faseCfg.corTema, 2.5f)
+    mostrarBanner("FASE ${faseCfg.numero}/${FASES_CONFIG.size}: ${faseCfg.nome}", faseCfg.subtitulo, faseCfg.corTema, 2.5f)
   }
 
   private fun popularObstaculos() {
@@ -412,9 +423,10 @@ class CadillacZumbiView(context: Context) : SurfaceView(context), SurfaceHolder.
   }
 
   private fun concluirFase() {
+    val mult = difCfg.pontosMult
     statTempoRestante = tempoRestante.toInt()
-    statBonusTempo = statTempoRestante * 25
-    statBonusVida = heroi.hp * 10
+    statBonusTempo = (statTempoRestante * 25 * mult).toInt()
+    statBonusVida = (heroi.hp * 10 * mult).toInt()
     heroi.pontos += statBonusTempo + statBonusVida
     salvarRecorde(heroi.pontos)
     audio.pararMusica()
@@ -424,7 +436,7 @@ class CadillacZumbiView(context: Context) : SurfaceView(context), SurfaceHolder.
 
   private fun atualizar(dt: Float) {
     tempoGlobal += dt
-    if (tela == "menu" || tela == "selecao" || tela == "controles") {
+    if (tela == "menu" || tela == "selecao" || tela == "historia" || tela == "controles") {
       menuScroll += dt * 75f
       return
     }
@@ -466,19 +478,20 @@ class CadillacZumbiView(context: Context) : SurfaceView(context), SurfaceHolder.
 
     // Spawns, emboscadas e Boss
     if (!arenaTravada && !bossSpawnado) {
+      val dif = difCfg
       if (heroi.x > proxSpawnZumbiX && heroi.x < faseCfg.comprimento - 250f) {
         proxSpawnZumbiX += randRange(340f, 480f)
         if (zumbis.count { !it.morto } < 6) {
           val qtd = if (Random.nextBoolean()) 2 else 1
           for (i in 0 until qtd) {
-            zumbis.add(Zumbi(camX + VIRTUAL_W + randRange(40f, 180f), randRange(Z_MIN + 20f, Z_MAX - 18f), faseCfg.tiposZumbi.random()))
+            zumbis.add(Zumbi(camX + VIRTUAL_W + randRange(40f, 180f), randRange(Z_MIN + 20f, Z_MAX - 18f), faseCfg.tiposZumbi.random(), dif))
           }
         }
       }
       if (heroi.x > proxSpawnMotoX && heroi.x < faseCfg.comprimento - 180f) {
         proxSpawnMotoX += randRange(760f, 1080f)
         if (motoqueiros.count { !it.morto } < 2) {
-          motoqueiros.add(MotoqueiroVilao(camX + VIRTUAL_W + 85f, randRange(Z_MIN + 24f, Z_MAX - 18f), -1, faseCfg.numero))
+          motoqueiros.add(MotoqueiroVilao(camX + VIRTUAL_W + 85f, randRange(Z_MIN + 24f, Z_MAX - 18f), -1, faseCfg.numero, dif))
           mostrarBanner("PERIGO! MOTOQUEIRO ZUMBI!", "DESVIE DAS BOMBAS E DESTRUA A MOTO!", Color.rgb(255, 128, 36), 1.6f)
         }
       }
@@ -488,9 +501,9 @@ class CadillacZumbiView(context: Context) : SurfaceView(context), SurfaceHolder.
           mostrarBanner("EMBOSCADA ZUMBI!", "DERROTE A HORDA E MOTOQUEIROS!", Color.rgb(255, 128, 36), 1.8f)
           emb.onda.forEachIndexed { i, tipo ->
             val sx = if (i % 3 != 0) arenaMaxX + 55f + i * 55f else arenaMinX - 55f - i * 45f
-            zumbis.add(Zumbi(sx, randRange(Z_MIN + 20f, Z_MAX - 16f), tipo))
+            zumbis.add(Zumbi(sx, randRange(Z_MIN + 20f, Z_MAX - 16f), tipo, dif))
           }
-          motoqueiros.add(MotoqueiroVilao(arenaMaxX + 110f, randRange(Z_MIN + 25f, Z_MAX - 20f), -1, faseCfg.numero))
+          motoqueiros.add(MotoqueiroVilao(arenaMaxX + 110f, randRange(Z_MIN + 25f, Z_MAX - 20f), -1, faseCfg.numero, dif))
           break
         }
       }
@@ -498,7 +511,7 @@ class CadillacZumbiView(context: Context) : SurfaceView(context), SurfaceHolder.
         bossSpawnado = true; arenaTravada = true
         camX = faseCfg.comprimento - VIRTUAL_W * 0.25f
         arenaMinX = camX; arenaMaxX = camX + VIRTUAL_W
-        boss = ChefaoVilao(arenaMaxX - 140f, 485f, faseCfg.boss)
+        boss = ChefaoVilao(arenaMaxX - 140f, 485f, faseCfg.boss, dif)
         audio.tocar("boss_alerta")
         audio.tocarMusica("boss")
         adicionarShake(10f, 0.4f)
@@ -757,10 +770,10 @@ class CadillacZumbiView(context: Context) : SurfaceView(context), SurfaceHolder.
         audio.tocar("pulo")
         textos.add(TextoFlutuante(m.x, m.z - 115f, "BOMBA!", Color.rgb(255, 128, 36), 24f))
       } else if (ev == "atropelou") {
-        if (heroi.levarDano(16, m.direcao, audio)) {
+        if (heroi.levarDano(m.danoMoto, m.direcao, audio)) {
           adicionarShake(8.5f, 0.22f)
           gerarParticulas(heroi.x, heroi.z - 50f, Color.rgb(235, 52, 52), 10)
-          textos.add(TextoFlutuante(heroi.x, heroi.z - 98f, "-16 MOTO!", Color.rgb(235, 52, 52), 25f))
+          textos.add(TextoFlutuante(heroi.x, heroi.z - 98f, "-${m.danoMoto} MOTO!", Color.rgb(235, 52, 52), 25f))
           if (!heroi.vivo()) { tratarMorteOuTempo(false); return }
         }
       }
@@ -816,7 +829,10 @@ class CadillacZumbiView(context: Context) : SurfaceView(context), SurfaceHolder.
             audio.tocar("boss_alerta")
             for (lado in intArrayOf(-1, 1)) {
               val sx = if (lado < 0) arenaMinX - 40f else arenaMaxX + 40f
-              zumbis.add(Zumbi(sx, randRange(Z_MIN + 25f, Z_MAX - 25f), faseCfg.tiposZumbi.random()))
+              zumbis.add(Zumbi(sx, randRange(Z_MIN + 25f, Z_MAX - 25f), faseCfg.tiposZumbi.random(), difCfg))
+            }
+            if (b.id == "imperador") {
+              motoqueiros.add(MotoqueiroVilao(arenaMaxX + 60f, 485f, -1, 5, difCfg))
             }
           }
           "aviso_boss" -> textos.add(TextoFlutuante(ev.x, ev.z - 135f, ev.texto, b.cor, 24f))
@@ -906,6 +922,7 @@ class CadillacZumbiView(context: Context) : SurfaceView(context), SurfaceHolder.
     when (tela) {
       "menu" -> desenharMenu(canvas)
       "selecao" -> desenharSelecao(canvas)
+      "historia" -> desenharHistoria(canvas)
       "controles" -> desenharControles(canvas)
       "jogando" -> { desenharMundo(canvas); desenharControlesTouch(canvas) }
       else -> { desenharMundo(canvas); desenharOverlayEstado(canvas) }
@@ -1396,7 +1413,7 @@ class CadillacZumbiView(context: Context) : SurfaceView(context), SurfaceHolder.
     paintStroke.color = if (pronto) Color.rgb(255, 215, 45) else Color.WHITE; canvas.drawRoundRect(cx, by2, cx + 102f, by2 + 18f, 5f, 5f, paintStroke)
     desenharTexto(canvas, if (pronto) "TURBO!" else "CADILLAC", cx + 8f, by2 + 14f, 13f, Color.WHITE)
 
-    desenharTexto(canvas, "FASE ${faseCfg.numero}/3 - ${faseCfg.nome}", VIRTUAL_W / 2f, 20f, 16f, faseCfg.corTema, center = true)
+    desenharTexto(canvas, "FASE ${faseCfg.numero}/${FASES_CONFIG.size} - ${faseCfg.nome} [${difCfg.nome}]", VIRTUAL_W / 2f, 20f, 15f, faseCfg.corTema, center = true)
     val tempoInt = ceil(tempoRestante.toDouble()).toInt()
     val critico = tempoRestante <= 18f
     val corTempo = if (critico && ((tempoGlobal * 7f).toInt() % 2) == 0) Color.rgb(235, 52, 52) else if (critico) Color.rgb(255, 128, 36) else Color.rgb(255, 215, 45)
@@ -1503,24 +1520,66 @@ class CadillacZumbiView(context: Context) : SurfaceView(context), SurfaceHolder.
     sprites.herois["kira"]?.posesDir?.get("chute")?.let { h -> canvas.drawBitmap(h, 36f, 235f + bob * 0.5f, paintBmp) }
     sprites.herois["brutus"]?.posesEsq?.get("poder")?.let { h -> canvas.drawBitmap(h, VIRTUAL_W - h.width - 55f, 372f - bob * 0.5f, paintBmp) }
 
-    desenharTexto(canvas, "CADILLAC ZUMBI", VIRTUAL_W / 2f, 92f, 62f, Color.rgb(255, 215, 45), center = true)
-    desenharTexto(canvas, "3 HEROIS UNICOS  •  TRILHA SONORA  •  3 FASES  •  CONTRA O TEMPO", VIRTUAL_W / 2f, 134f, 21f, Color.rgb(64, 240, 255), center = true)
+    desenharTexto(canvas, "CADILLAC ZUMBI", VIRTUAL_W / 2f, 82f, 60f, Color.rgb(255, 215, 45), center = true)
+    desenharTexto(canvas, "5 FASES COM HISTORIA  •  3 HEROIS & FINAIS UNICOS  •  4 DIFICULDADES", VIRTUAL_W / 2f, 122f, 19f, Color.rgb(64, 240, 255), center = true)
 
-    paintFill.color = Color.argb(232, 16, 20, 34); canvas.drawRoundRect(340f, 174f, 860f, 472f, 16f, 16f, paintFill)
-    paintStroke.color = Color.rgb(255, 215, 45); paintStroke.strokeWidth = 3.5f; canvas.drawRoundRect(340f, 174f, 860f, 472f, 16f, 16f, paintStroke)
+    paintFill.color = Color.argb(232, 16, 20, 34); canvas.drawRoundRect(330f, 158f, 870f, 496f, 16f, 16f, paintFill)
+    paintStroke.color = Color.rgb(255, 215, 45); paintStroke.strokeWidth = 3.5f; canvas.drawRoundRect(330f, 158f, 870f, 496f, 16f, 16f, paintStroke)
 
     desenharBotaoMenu(canvas, menuBtnJogar, "►  ESCOLHER HEROI E JOGAR", Color.rgb(255, 215, 45), Color.rgb(48, 62, 102))
+    desenharBotaoMenu(canvas, menuBtnDifEsq, "<", difCfg.cor, Color.rgb(30, 38, 62))
+    desenharBotaoMenu(canvas, menuBtnDifCentro, "DIFICULDADE: ${difCfg.nome}", difCfg.cor, Color.rgb(34, 42, 68), 18f)
+    desenharBotaoMenu(canvas, menuBtnDifDir, ">", difCfg.cor, Color.rgb(30, 38, 62))
     desenharBotaoMenu(canvas, menuBtnFaseEsq, "<", Color.rgb(64, 240, 255), Color.rgb(30, 38, 62))
-    desenharBotaoMenu(canvas, menuBtnFaseCentro, "FASE ${faseSelecionada + 1}: ${FASES_CONFIG[faseSelecionada].nome}", Color.WHITE, Color.rgb(34, 42, 68), 18f)
+    desenharBotaoMenu(canvas, menuBtnFaseCentro, "FASE ${faseSelecionada + 1}/5: ${FASES_CONFIG[faseSelecionada].nome}", Color.WHITE, Color.rgb(34, 42, 68), 16f)
     desenharBotaoMenu(canvas, menuBtnFaseDir, ">", Color.rgb(64, 240, 255), Color.rgb(30, 38, 62))
-    desenharBotaoMenu(canvas, menuBtnControles, "CONTROLES E GOLPES", Color.WHITE, Color.rgb(30, 38, 62))
+    desenharBotaoMenu(canvas, menuBtnControles, "CONTROLES E GOLPES", Color.WHITE, Color.rgb(30, 38, 62), 19f)
     desenharBotaoMenu(
       canvas, menuBtnSom,
       if (audio.mutado) "TRILHA & SOM: DESLIGADO" else "TRILHA & SOM: LIGADO",
-      if (audio.mutado) Color.rgb(235, 95, 95) else Color.rgb(62, 224, 96), Color.rgb(26, 32, 52), 18f
+      if (audio.mutado) Color.rgb(235, 95, 95) else Color.rgb(62, 224, 96), Color.rgb(26, 32, 52), 17f
     )
+    desenharTexto(canvas, difCfg.desc, VIRTUAL_W / 2f, 480f, 14f, difCfg.cor, center = true)
+    desenharTexto(canvas, "RECORDE ARCADE: %06d   |   TOQUE PARA JOGAR!".format(recorde), VIRTUAL_W / 2f, VIRTUAL_H - 26f, 17f, Color.rgb(225, 232, 245), center = true)
+  }
 
-    desenharTexto(canvas, "RECORDE ARCADE: %06d   |   TOQUE PARA JOGAR!".format(recorde), VIRTUAL_W / 2f, VIRTUAL_H - 30f, 18f, Color.rgb(225, 232, 245), center = true)
+  private fun desenharHistoria(canvas: Canvas) {
+    val cfg = faseCfg
+    desenharFundo(canvas, menuScroll * 0.4f, cfg.numero)
+    paintFill.color = Color.argb(205, 6, 8, 16); canvas.drawRect(0f, 0f, VIRTUAL_W.toFloat(), VIRTUAL_H.toFloat(), paintFill)
+
+    paintFill.color = Color.rgb(16, 20, 34); canvas.drawRoundRect(84f, 48f, VIRTUAL_W - 84f, VIRTUAL_H - 48f, 16f, 16f, paintFill)
+    paintStroke.color = cfg.corTema; paintStroke.strokeWidth = 3f; canvas.drawRoundRect(84f, 48f, VIRTUAL_W - 84f, VIRTUAL_H - 48f, 16f, 16f, paintStroke)
+
+    desenharTexto(canvas, "FASE ${cfg.numero} DE ${FASES_CONFIG.size}   •   DIFICULDADE: ${difCfg.nome}", VIRTUAL_W / 2f, 88f, 16f, difCfg.cor, center = true)
+    desenharTexto(canvas, cfg.capitulo, VIRTUAL_W / 2f, 130f, 32f, cfg.corTema, center = true)
+    desenharTexto(canvas, cfg.nome, VIRTUAL_W / 2f, 164f, 22f, Color.rgb(255, 215, 45), center = true)
+
+    sprites.herois[heroi.cfg.id]?.posesDir?.get("poder")?.let { spH ->
+      val esc = 128f / spH.height
+      canvas.save(); canvas.translate(175f, 344f); canvas.scale(esc, esc)
+      canvas.drawBitmap(spH, -spH.width / 2f, -spH.height.toFloat(), paintBmp); canvas.restore()
+    }
+    sprites.bossesEsq[cfg.boss.id]?.let { spB ->
+      val esc = 148f / spB.height
+      canvas.save(); canvas.translate(VIRTUAL_W - 175f, 352f); canvas.scale(esc, esc)
+      canvas.drawBitmap(spB, -spB.width / 2f, -spB.height.toFloat(), paintBmp); canvas.restore()
+    }
+
+    paintFill.color = Color.rgb(22, 28, 48); canvas.drawRoundRect(272f, 206f, VIRTUAL_W - 272f, 340f, 12f, 12f, paintFill)
+    paintStroke.color = Color.rgb(75, 92, 130); paintStroke.strokeWidth = 2f; canvas.drawRoundRect(272f, 206f, VIRTUAL_W - 272f, 340f, 12f, 12f, paintStroke)
+    var yt = 258f
+    for (linha in cfg.historia) {
+      desenharTexto(canvas, linha, VIRTUAL_W / 2f, yt, 16f, Color.WHITE, center = true)
+      yt += 34f
+    }
+
+    paintFill.color = Color.rgb(32, 14, 24); canvas.drawRoundRect(130f, 378f, VIRTUAL_W - 130f, 446f, 10f, 10f, paintFill)
+    paintStroke.color = cfg.boss.cor; paintStroke.strokeWidth = 2f; canvas.drawRoundRect(130f, 378f, VIRTUAL_W - 130f, 446f, 10f, 10f, paintStroke)
+    desenharTexto(canvas, cfg.falaBoss, VIRTUAL_W / 2f, 419f, 16f, cfg.boss.cor, center = true)
+
+    val corGo = if (((tempoGlobal * 4f).toInt() % 2) == 0) Color.rgb(255, 215, 45) else Color.rgb(64, 240, 255)
+    desenharTexto(canvas, "►  TOQUE NA TELA PARA COMECAR A FASE!", VIRTUAL_W / 2f, 504f, 23f, corGo, center = true)
   }
 
   private fun desenharSelecao(canvas: Canvas) {
@@ -1634,14 +1693,41 @@ class CadillacZumbiView(context: Context) : SurfaceView(context), SurfaceHolder.
         desenharBotaoMenu(canvas, overlayBtnB, "MENU PRINCIPAL", Color.WHITE, Color.rgb(145, 45, 52), 20f)
       }
       "vitoria" -> {
-        paintFill.color = Color.rgb(18, 22, 42); canvas.drawRoundRect(250f, 92f, 950f, 505f, 16f, 16f, paintFill)
-        paintStroke.color = Color.rgb(255, 215, 45); paintStroke.strokeWidth = 4f; canvas.drawRoundRect(250f, 92f, 950f, 505f, 16f, 16f, paintStroke)
-        desenharTexto(canvas, "VOCE VENCEU!", VIRTUAL_W / 2f, 164f, 54f, Color.rgb(255, 215, 45), center = true)
-        desenharTexto(canvas, "A cidade foi salva por ${heroi.cfg.nome}!", VIRTUAL_W / 2f, 225f, 24f, Color.rgb(62, 224, 96), center = true)
-        desenharTexto(canvas, "Todos os 3 viloes foram derrotados a tempo!", VIRTUAL_W / 2f, 265f, 21f, Color.WHITE, center = true)
-        desenharTexto(canvas, "PONTUACAO FINAL: %06d".format(heroi.pontos), VIRTUAL_W / 2f, 335f, 34f, Color.rgb(64, 240, 255), center = true)
-        desenharBotaoMenu(canvas, overlayBtnA, "JOGAR NOVAMENTE", Color.rgb(255, 215, 45), Color.rgb(40, 128, 72), 20f)
-        desenharBotaoMenu(canvas, overlayBtnB, "MENU PRINCIPAL", Color.WHITE, Color.rgb(44, 52, 76), 20f)
+        val fin = FINAIS_HEROIS[heroi.cfg.id] ?: FINAIS_HEROIS["leo"]!!
+        val rank = if (heroi.pontos >= 28000) "S" else if (heroi.pontos >= 18000) "A" else if (heroi.pontos >= 10000) "B" else "C"
+        paintFill.color = Color.rgb(14, 18, 34); canvas.drawRoundRect(75f, 34f, VIRTUAL_W - 75f, VIRTUAL_H - 34f, 18f, 18f, paintFill)
+        paintStroke.color = fin.cor; paintStroke.strokeWidth = 4f; canvas.drawRoundRect(75f, 34f, VIRTUAL_W - 75f, VIRTUAL_H - 34f, 18f, 18f, paintStroke)
+        desenharTexto(canvas, fin.titulo, VIRTUAL_W / 2f, 80f, 32f, fin.cor, center = true)
+        desenharTexto(canvas, fin.subtitulo, VIRTUAL_W / 2f, 114f, 20f, Color.rgb(255, 215, 45), center = true)
+
+        // Heroi + Cadillac vitoriosos na esquerda
+        val cad = sprites.cadillac
+        val escC = 230f / cad.width
+        canvas.save(); canvas.translate(105f, 330f); canvas.scale(escC, escC)
+        canvas.drawBitmap(cad, 0f, 0f, paintBmp); canvas.restore()
+        sprites.herois[heroi.cfg.id]?.posesDir?.get("poder")?.let { sp ->
+          val escH = 145f / sp.height
+          canvas.save(); canvas.translate(215f, 325f); canvas.scale(escH, escH)
+          canvas.drawBitmap(sp, -sp.width / 2f, -sp.height.toFloat(), paintBmp); canvas.restore()
+        }
+
+        var yep = 164f
+        for (l in fin.linhas) {
+          if (l.isNotEmpty()) desenharTexto(canvas, l, 375f, yep, 16f, Color.WHITE)
+          yep += 25f
+        }
+
+        paintFill.color = Color.rgb(24, 30, 52); canvas.drawRoundRect(375f, 376f, VIRTUAL_W - 105f, 456f, 12f, 12f, paintFill)
+        paintStroke.color = Color.rgb(255, 215, 45); paintStroke.strokeWidth = 2f; canvas.drawRoundRect(375f, 376f, VIRTUAL_W - 105f, 456f, 12f, 12f, paintStroke)
+        paintStroke.color = Color.rgb(75, 90, 125); paintStroke.strokeWidth = 2f; canvas.drawLine(878f, 388f, 878f, 444f, paintStroke)
+        desenharTexto(canvas, "PONTOS: %06d  |  RECORDE: %06d".format(heroi.pontos, recorde), 395f, 408f, 16f, Color.rgb(64, 240, 255))
+        desenharTexto(canvas, "DIFICULDADE: ${difCfg.nome}  |  5/5 FASES!", 395f, 438f, 15f, difCfg.cor)
+        desenharTexto(canvas, "RANK $rank", 986f, 428f, 34f, Color.rgb(255, 215, 45), center = true)
+
+        val btnV1 = RectF(375f, 474f, 650f, 534f)
+        val btnV2 = RectF(675f, 474f, 950f, 534f)
+        desenharBotaoMenu(canvas, btnV1, "JOGAR NOVAMENTE", Color.rgb(255, 215, 45), Color.rgb(40, 128, 72), 19f)
+        desenharBotaoMenu(canvas, btnV2, "OUTRO HEROI (MENU)", Color.WHITE, Color.rgb(44, 52, 76), 19f)
       }
     }
   }
@@ -1734,6 +1820,12 @@ class CadillacZumbiView(context: Context) : SurfaceView(context), SurfaceHolder.
         menuBtnJogar.contains(vx, vy) || menuBtnFaseCentro.contains(vx, vy) -> {
           tela = "selecao"; audio.tocar("selecionar")
         }
+        menuBtnDifEsq.contains(vx, vy) -> {
+          difIdx = (difIdx - 1 + DIFICULDADES_CONFIG.size) % DIFICULDADES_CONFIG.size; audio.tocar("selecionar")
+        }
+        menuBtnDifDir.contains(vx, vy) || menuBtnDifCentro.contains(vx, vy) -> {
+          difIdx = (difIdx + 1) % DIFICULDADES_CONFIG.size; audio.tocar("selecionar")
+        }
         menuBtnFaseEsq.contains(vx, vy) -> {
           faseSelecionada = (faseSelecionada - 1 + FASES_CONFIG.size) % FASES_CONFIG.size; audio.tocar("pulo")
         }
@@ -1742,6 +1834,10 @@ class CadillacZumbiView(context: Context) : SurfaceView(context), SurfaceHolder.
         }
         menuBtnControles.contains(vx, vy) -> { tela = "controles"; audio.tocar("soco") }
         menuBtnSom.contains(vx, vy) -> audio.alternarMudo()
+      }
+      "historia" -> {
+        carregarFase(faseIdx, manterStatus = historiaManterStatus)
+        tela = "jogando"
       }
       "selecao" -> {
         if (selBtnVoltar.contains(vx, vy)) { tela = "menu"; audio.tocar("soco"); return }
@@ -1760,16 +1856,18 @@ class CadillacZumbiView(context: Context) : SurfaceView(context), SurfaceHolder.
         else if (overlayBtnB.contains(vx, vy)) { tela = "menu"; audio.tocarMusica("menu") }
       }
       "fase_concluida" -> {
-        if (overlayBtnA.contains(vx, vy)) { carregarFase(faseIdx + 1, manterStatus = true); tela = "jogando" }
-        else if (overlayBtnB.contains(vx, vy)) { tela = "menu"; audio.tocarMusica("menu") }
+        if (overlayBtnA.contains(vx, vy)) {
+          faseIdx += 1; faseCfg = FASES_CONFIG[faseIdx]
+          historiaManterStatus = true; tela = "historia"; audio.tocarMusica("menu")
+        } else if (overlayBtnB.contains(vx, vy)) { tela = "menu"; audio.tocarMusica("menu") }
       }
       "gameover" -> {
         if (overlayBtnA.contains(vx, vy)) iniciarCampanha(faseIdx)
         else if (overlayBtnB.contains(vx, vy)) { tela = "menu"; audio.tocarMusica("menu") }
       }
       "vitoria" -> {
-        if (overlayBtnA.contains(vx, vy)) iniciarCampanha(0)
-        else if (overlayBtnB.contains(vx, vy)) { tela = "menu"; audio.tocarMusica("menu") }
+        if (vx in 375f..650f && vy in 474f..534f) iniciarCampanha(0)
+        else if (vx in 675f..950f && vy in 474f..534f) { tela = "menu"; audio.tocarMusica("menu") }
       }
     }
   }
@@ -1782,6 +1880,11 @@ class CadillacZumbiView(context: Context) : SurfaceView(context), SurfaceHolder.
       }
       if (tela == "selecao" && (keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_SPACE)) {
         iniciarCampanha(faseSelecionada); return true
+      }
+      if (tela == "historia" && (keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_SPACE)) {
+        carregarFase(faseIdx, manterStatus = historiaManterStatus)
+        tela = "jogando"
+        return true
       }
       if (tela == "jogando") {
         when (keyCode) {

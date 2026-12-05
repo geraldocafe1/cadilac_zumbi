@@ -29,6 +29,8 @@ from jogo import (
     CacheRecursos,
     CadillacEspecial,
     ChefaoVilao,
+    DIFICULDADES_CONFIG,
+    FINAIS_HEROIS,
     ItemColetavel,
     JogadorHeroi,
     MotoqueiroVilao,
@@ -143,9 +145,10 @@ class JogoCadillacZumbi:
         self.fontes_flutuantes = {}
 
         # Estado de tela
-        self.tela = "menu"  # menu, selecao, controles, jogando, pausado, fase_concluida, gameover, vitoria
+        self.tela = "menu"  # menu, selecao, historia, controles, jogando, pausado, fase_concluida, gameover, vitoria
         self.menu_idx = 0
         self.fase_selecionada = 0
+        self.dif_idx = 1  # 0: Facil, 1: Normal, 2: Dificil, 3: Pesadelo
         self.modo_2p = False
         self.sel_p1 = 0
         self.sel_p2 = 1
@@ -154,6 +157,7 @@ class JogoCadillacZumbi:
         self.menu_scroll = 0.0
         self.mostrar_ajuda_rodape = True
         self.tempo_global = 0.0
+        self.historia_manter_status = False
 
         # Jogadores e fase
         self.jogadores = [JogadorHeroi(1, "leo")]
@@ -225,7 +229,11 @@ class JogoCadillacZumbi:
         self.audio.tocar("selecionar")
         self.audio.tocar_musica("menu")
 
-    def iniciar_campanha(self, fase_inicial=0, modo_2p=None, heroi_p1_id=None, heroi_p2_id=None):
+    @property
+    def dif_cfg(self):
+        return DIFICULDADES_CONFIG[self.dif_idx]
+
+    def iniciar_campanha(self, fase_inicial=0, modo_2p=None, heroi_p1_id=None, heroi_p2_id=None, mostrar_historia=True):
         if modo_2p is not None:
             self.modo_2p = modo_2p
         h1 = heroi_p1_id or HEROIS_CONFIG[self.sel_p1]["id"]
@@ -234,23 +242,33 @@ class JogoCadillacZumbi:
             self.jogadores = [JogadorHeroi(1, h1), JogadorHeroi(2, h2)]
         else:
             self.jogadores = [JogadorHeroi(1, h1)]
-        self.carregar_fase(fase_inicial, manter_status=False)
-        self.tela = "jogando"
+        if mostrar_historia:
+            self.fase_idx = fase_inicial
+            self.fase_cfg = FASES_CONFIG[fase_inicial]
+            self.historia_manter_status = False
+            self.tela = "historia"
+            self.audio.tocar_musica("menu")
+        else:
+            self.carregar_fase(fase_inicial, manter_status=False)
+            self.tela = "jogando"
 
     def carregar_fase(self, idx, manter_status=True):
         self.fase_idx = idx
         self.fase_cfg = FASES_CONFIG[idx]
+        dif = self.dif_cfg
         for j in self.jogadores:
             jx = 185.0 if j.player_num == 1 else 125.0
             jz = 465.0 if (len(self.jogadores) > 1 and j.player_num == 1) else (515.0 if j.player_num == 2 else 485.0)
             j.resetar_fase(jx, jz, manter_status=manter_status)
+            if not manter_status:
+                j.vidas = dif["vidas"]
 
         self.cam_x = 0.0
         self.arena_travada = False
         self.arena_min_x = 0.0
         self.arena_max_x = self.fase_cfg["comprimento"] + LARG_TELA * 0.55
 
-        self.tempo_restante = float(self.fase_cfg["tempo_limite"])
+        self.tempo_restante = max(55.0, float(self.fase_cfg["tempo_limite"]) + dif["tempo_bonus"])
         self.timer_alerta_som = 0.0
         self.go_timer = 1.6
         self.hitstop = 0.0
@@ -283,13 +301,12 @@ class JogoCadillacZumbi:
         qtd_ini = 4 if self.modo_2p else 3
         for i in range(qtd_ini):
             tipo = random.choice(self.fase_cfg["tipos_zumbi"])
-            self.zumbis.append(Zumbi(680 + i * 155, random.uniform(Z_MIN + 20, Z_MAX - 20), tipo))
-        # Primeiro vilao motoqueiro ja entra logo na avenida!
-        self.motoqueiros.append(MotoqueiroVilao(1060.0, 495.0, direcao=-1, fase_num=self.fase_cfg["numero"]))
+            self.zumbis.append(Zumbi(680 + i * 155, random.uniform(Z_MIN + 20, Z_MAX - 20), tipo, dif_cfg=dif))
+        self.motoqueiros.append(MotoqueiroVilao(1060.0, 495.0, direcao=-1, fase_num=self.fase_cfg["numero"], dif_cfg=dif))
 
         self.audio.tocar_musica("fase")
         self.mostrar_banner(
-            f"FASE {self.fase_cfg['numero']}: {self.fase_cfg['nome']}",
+            f"FASE {self.fase_cfg['numero']}/{len(FASES_CONFIG)}: {self.fase_cfg['nome']}",
             self.fase_cfg["subtitulo"],
             self.fase_cfg["cor_tema"],
             2.6,
@@ -451,8 +468,9 @@ class JogoCadillacZumbi:
         self.tela = "gameover"
 
     def _concluir_fase(self):
-        bonus_tempo = int(self.tempo_restante) * 25
-        bonus_vida = sum(j.hp for j in self.jogadores if not j.eliminado) * 10
+        mult = self.dif_cfg["pontos_mult"]
+        bonus_tempo = int(self.tempo_restante * 25 * mult)
+        bonus_vida = int(sum(j.hp for j in self.jogadores if not j.eliminado) * 10 * mult)
         self.jogadores[0].pontos += bonus_tempo + bonus_vida
         total = self.pontos_totais()
         self.recorde = max(self.recorde, total)
@@ -465,6 +483,7 @@ class JogoCadillacZumbi:
             "bonus_tempo": bonus_tempo,
             "bonus_vida": bonus_vida,
             "total": total,
+            "dificuldade": self.dif_cfg["nome"],
         }
         self.audio.parar_musica()
         self.audio.tocar("vitoria")
@@ -569,6 +588,7 @@ class JogoCadillacZumbi:
 
         # 3. Spawns, Emboscadas e Boss
         if not self.arena_travada and not self.boss_spawnado:
+            dif = self.dif_cfg
             if lider_x > self.prox_spawn_zumbi_x and lider_x < self.fase_cfg["comprimento"] - 250:
                 self.prox_spawn_zumbi_x += random.uniform(320, 460)
                 limite_z = 8 if self.modo_2p else 6
@@ -576,14 +596,14 @@ class JogoCadillacZumbi:
                     for _ in range(random.randint(1, 3 if self.modo_2p else 2)):
                         tipo = random.choice(self.fase_cfg["tipos_zumbi"])
                         sx = self.cam_x + LARG_TELA + random.uniform(40, 180)
-                        self.zumbis.append(Zumbi(sx, random.uniform(Z_MIN + 20, Z_MAX - 18), tipo))
+                        self.zumbis.append(Zumbi(sx, random.uniform(Z_MIN + 20, Z_MAX - 18), tipo, dif_cfg=dif))
 
             if lider_x > self.prox_spawn_moto_x and lider_x < self.fase_cfg["comprimento"] - 180:
                 self.prox_spawn_moto_x += random.uniform(760, 1080)
                 if len([m for m in self.motoqueiros if not m.morto]) < 2:
                     sx = self.cam_x + LARG_TELA + 85
                     self.motoqueiros.append(
-                        MotoqueiroVilao(sx, random.uniform(Z_MIN + 24, Z_MAX - 18), direcao=-1, fase_num=self.fase_cfg["numero"])
+                        MotoqueiroVilao(sx, random.uniform(Z_MIN + 24, Z_MAX - 18), direcao=-1, fase_num=self.fase_cfg["numero"], dif_cfg=dif)
                     )
                     self.mostrar_banner("PERIGO! MOTOQUEIRO ZUMBI!", "DESVIE DAS BOMBAS E DESTRUA A MOTO!", LARANJA, 1.6)
 
@@ -597,10 +617,9 @@ class JogoCadillacZumbi:
                     for i, tipo in enumerate(emb["onda"]):
                         lado = 1 if i % 3 != 0 else -1
                         sx = (self.arena_max_x + 55 + i * 55) if lado > 0 else (self.arena_min_x - 55 - i * 45)
-                        self.zumbis.append(Zumbi(sx, random.uniform(Z_MIN + 20, Z_MAX - 16), tipo))
-                    # Adiciona um Motoqueiro Bomba na emboscada!
+                        self.zumbis.append(Zumbi(sx, random.uniform(Z_MIN + 20, Z_MAX - 16), tipo, dif_cfg=dif))
                     self.motoqueiros.append(
-                        MotoqueiroVilao(self.arena_max_x + 110, random.uniform(Z_MIN + 25, Z_MAX - 20), direcao=-1, fase_num=self.fase_cfg["numero"])
+                        MotoqueiroVilao(self.arena_max_x + 110, random.uniform(Z_MIN + 25, Z_MAX - 20), direcao=-1, fase_num=self.fase_cfg["numero"], dif_cfg=dif)
                     )
                     break
 
@@ -613,7 +632,7 @@ class JogoCadillacZumbi:
                 for j in vivos:
                     j.x = max(self.arena_min_x + 55.0, min(self.arena_max_x - 240.0, j.x))
                 mult_hp = 1.38 if self.modo_2p else 1.0
-                self.boss = ChefaoVilao(self.arena_max_x - 140, 485.0, self.fase_cfg["boss"], mult_hp=mult_hp)
+                self.boss = ChefaoVilao(self.arena_max_x - 140, 485.0, self.fase_cfg["boss"], mult_hp=mult_hp, dif_cfg=dif)
                 self.audio.tocar("boss_alerta")
                 self.audio.tocar_musica("boss")
                 self.adicionar_shake(10.0, 0.4)
@@ -977,7 +996,11 @@ class JogoCadillacZumbi:
                     self.audio.tocar("boss_alerta")
                     for lado in (-1, 1):
                         sx = self.arena_min_x - 40 if lado < 0 else self.arena_max_x + 40
-                        self.zumbis.append(Zumbi(sx, random.uniform(Z_MIN + 25, Z_MAX - 25), random.choice(self.fase_cfg["tipos_zumbi"])))
+                        self.zumbis.append(Zumbi(sx, random.uniform(Z_MIN + 25, Z_MAX - 25), random.choice(self.fase_cfg["tipos_zumbi"]), dif_cfg=self.dif_cfg))
+                    if self.boss.id == "imperador":
+                        self.motoqueiros.append(
+                            MotoqueiroVilao(self.arena_max_x + 60, 485.0, direcao=-1, fase_num=5, dif_cfg=self.dif_cfg)
+                        )
                 elif tipo_ev == "aviso_boss":
                     self.textos.append(TextoFlutuante(ev[1], ev[2] - 135, ev[3], self.boss.cor, 24))
 
@@ -1128,9 +1151,9 @@ class JogoCadillacZumbi:
         # P1 na esquerda
         self._desenhar_painel_jogador_hud(screen, self.jogadores[0], 14)
 
-        # Centro: Fase + Cronometro + Progresso
+        # Centro: Fase + Dificuldade + Cronometro + Progresso
         texto_com_borda(
-            screen, self.f_peq, f"FASE {self.fase_cfg['numero']}/3 - {self.fase_cfg['nome']}",
+            screen, self.f_peq, f"FASE {self.fase_cfg['numero']}/{len(FASES_CONFIG)} - {self.fase_cfg['nome']}  [{self.dif_cfg['nome']}]",
             (LARG_TELA // 2, 15), self.fase_cfg["cor_tema"], centralizado=True,
         )
         tempo_int = int(math.ceil(self.tempo_restante))
@@ -1272,21 +1295,23 @@ class JogoCadillacZumbi:
         self.screen.blit(self.recursos.herois["kira"]["poses_dir"]["chute"], (38, 250 + bob // 2))
         self.screen.blit(self.recursos.herois["brutus"]["poses_esq"]["poder"], (LARG_TELA - 230, 385 - bob // 2))
 
-        texto_com_borda(self.screen, self.f_titulo, "CADILLAC ZUMBI", (LARG_TELA // 2, 74), AMARELO, centralizado=True)
+        texto_com_borda(self.screen, self.f_titulo, "CADILLAC ZUMBI", (LARG_TELA // 2, 68), AMARELO, centralizado=True)
         texto_com_borda(
             self.screen, self.f_sub,
-            "3 HEROIS UNICOS  •  1P & 2P CO-OP  •  3 FASES  •  TRILHA ARCADE",
-            (LARG_TELA // 2, 124), CIANO, centralizado=True,
+            "5 FASES COM HISTORIA  •  3 HEROIS & FINAIS UNICOS  •  1P & 2P CO-OP",
+            (LARG_TELA // 2, 114), CIANO, centralizado=True,
         )
 
-        card = pygame.Rect(LARG_TELA // 2 - 260, 162, 520, 316)
+        card = pygame.Rect(LARG_TELA // 2 - 275, 144, 550, 362)
         pygame.draw.rect(self.screen, (16, 20, 34), card, border_radius=14)
         pygame.draw.rect(self.screen, AMARELO, card, 3, border_radius=14)
 
-        fase_nome = f"FASE {self.fase_selecionada + 1}: {FASES_CONFIG[self.fase_selecionada]['nome']}"
+        fase_nome = f"FASE {self.fase_selecionada + 1}/5: {FASES_CONFIG[self.fase_selecionada]['nome']}"
+        dif_nome = f"DIFICULDADE: {self.dif_cfg['nome']}"
         opcoes = [
-            "1 JOGADOR  (SOLO)",
+            "1 JOGADOR  (MODO HISTORIA)",
             "2 JOGADORES  (CO-OP LOCAL)",
+            f"<  {dif_nome}  >",
             f"<  {fase_nome}  >",
             "CONTROLES E GOLPES (1P / 2P)",
             "SAIR",
@@ -1294,21 +1319,75 @@ class JogoCadillacZumbi:
         self.menu_rects = []
         for idx, texto in enumerate(opcoes):
             sel = idx == self.menu_idx
-            y = 200 + idx * 54
+            y = 180 + idx * 52
             if sel:
-                destaque = pygame.Rect(card.x + 22, y - 20, card.width - 44, 42)
+                destaque = pygame.Rect(card.x + 22, y - 19, card.width - 44, 40)
                 pygame.draw.rect(self.screen, (48, 56, 88), destaque, border_radius=8)
                 pygame.draw.rect(self.screen, CIANO, destaque, 2, border_radius=8)
+            cor_txt = self.dif_cfg["cor"] if idx == 2 else (AMARELO if sel else BRANCO)
             texto_com_borda(
                 self.screen, self.f_media, (f"►  {texto}" if sel else texto),
-                (LARG_TELA // 2, y), AMARELO if sel else BRANCO, centralizado=True,
+                (LARG_TELA // 2, y), cor_txt, centralizado=True,
             )
-            self.menu_rects.append(pygame.Rect(card.x + 22, y - 20, card.width - 44, 44))
+            self.menu_rects.append(pygame.Rect(card.x + 22, y - 20, card.width - 44, 42))
 
+        texto_com_borda(
+            self.screen, self.f_micro, self.dif_cfg["desc"],
+            (LARG_TELA // 2, 488), self.dif_cfg["cor"], centralizado=True,
+        )
         texto_com_borda(
             self.screen, self.f_peq,
             f"RECORDE ARCADE: {self.recorde:06d}   |   SETAS + ENTER ou CLIQUE   |   M: Musica   |   F11: Tela Cheia",
-            (LARG_TELA // 2, ALT_TELA - 30), (225, 232, 245), centralizado=True,
+            (LARG_TELA // 2, ALT_TELA - 26), (225, 232, 245), centralizado=True,
+        )
+
+    def desenhar_historia(self):
+        """Cutscene de historia antes de cada fase (estilo arcade anos 90!)."""
+        cfg = self.fase_cfg
+        self._desenhar_fundo(self.screen, self.menu_scroll * 0.4, cfg["numero"])
+        overlay = pygame.Surface((LARG_TELA, ALT_TELA), pygame.SRCALPHA)
+        overlay.fill((6, 8, 16, 205))
+        self.screen.blit(overlay, (0, 0))
+
+        card = pygame.Rect(90, 56, LARG_TELA - 180, ALT_TELA - 112)
+        pygame.draw.rect(self.screen, (16, 20, 34), card, border_radius=16)
+        pygame.draw.rect(self.screen, cfg["cor_tema"], card, 3, border_radius=16)
+
+        texto_com_borda(self.screen, self.f_peq, f"FASE {cfg['numero']} DE {len(FASES_CONFIG)}   •   DIFICULDADE: {self.dif_cfg['nome']}", (LARG_TELA // 2, 92), self.dif_cfg["cor"], centralizado=True)
+        texto_com_borda(self.screen, self.f_grande, cfg["capitulo"], (LARG_TELA // 2, 134), cfg["cor_tema"], centralizado=True)
+        texto_com_borda(self.screen, self.f_media, cfg["nome"], (LARG_TELA // 2, 170), AMARELO, centralizado=True)
+
+        # Heroi(s) na esquerda + Boss na direita (sem tocar o texto central)
+        for idx, j in enumerate(self.jogadores):
+            sp_h = self.recursos.herois[j.heroi_id]["poses_dir"]["poder"]
+            alt_h = 128 if len(self.jogadores) == 1 else 112
+            sp_h = pygame.transform.smoothscale(sp_h, (max(1, int(sp_h.get_width() * alt_h / sp_h.get_height())), alt_h))
+            self.screen.blit(sp_h, (112 + idx * 62, 224))
+
+        boss_sp = self.recursos.bosses_esq[cfg["boss"]["id"]]
+        boss_sp = pygame.transform.smoothscale(boss_sp, (max(1, int(boss_sp.get_width() * 148 / boss_sp.get_height())), 148))
+        self.screen.blit(boss_sp, (LARG_TELA - boss_sp.get_width() - 110, 206))
+
+        # Caixa narrativa centralizada entre Heroi e Chefao
+        narr_box = pygame.Rect(272, 212, LARG_TELA - 544, 132)
+        pygame.draw.rect(self.screen, (22, 28, 48), narr_box, border_radius=12)
+        pygame.draw.rect(self.screen, (75, 92, 130), narr_box, 2, border_radius=12)
+        y_txt = 256 if len(cfg["historia"]) == 2 else 242
+        for linha in cfg["historia"]:
+            texto_com_borda(self.screen, self.f_peq, linha, (LARG_TELA // 2, y_txt), BRANCO, centralizado=True)
+            y_txt += 34
+
+        # Caixa de fala do Vilao Chefao
+        fala_box = pygame.Rect(140, 382, LARG_TELA - 280, 68)
+        pygame.draw.rect(self.screen, (32, 14, 24), fala_box, border_radius=10)
+        pygame.draw.rect(self.screen, cfg["boss"]["cor"], fala_box, 2, border_radius=10)
+        texto_com_borda(self.screen, self.f_peq, cfg["fala_boss"], (LARG_TELA // 2, 416), cfg["boss"]["cor"], centralizado=True)
+
+        piscar = int(self.tempo_global * 4) % 2 == 0
+        texto_com_borda(
+            self.screen, self.f_media,
+            "►  Pressione ENTER, ESPACO ou CLIQUE para iniciar a fase!",
+            (LARG_TELA // 2, 496), AMARELO if piscar else CIANO, centralizado=True,
         )
 
     def desenhar_selecao(self):
@@ -1454,15 +1533,44 @@ class JogoCadillacZumbi:
             texto_com_borda(self.screen, self.f_media, f"Pontuacao Final: {self.pontos_totais():06d}   |   Recorde: {self.recorde:06d}", (LARG_TELA // 2, 275), AMARELO, centralizado=True)
             texto_com_borda(self.screen, self.f_media, "ENTER / R: Tentar Novamente   |   ESC: Menu Principal", (LARG_TELA // 2, 340), BRANCO, centralizado=True)
         elif self.tela == "vitoria":
-            card = pygame.Rect(LARG_TELA // 2 - 330, 110, 660, 380)
-            pygame.draw.rect(self.screen, (18, 22, 42), card, border_radius=16)
-            pygame.draw.rect(self.screen, AMARELO, card, 4, border_radius=16)
-            texto_com_borda(self.screen, self.f_titulo, "VOCE VENCEU!", (LARG_TELA // 2, 168), AMARELO, centralizado=True)
-            texto_com_borda(self.screen, self.f_media, "A cidade foi salva da horda zumbi!", (LARG_TELA // 2, 232), VERDE, centralizado=True)
-            texto_com_borda(self.screen, self.f_media, "Todos os 3 viloes foram derrotados a tempo!", (LARG_TELA // 2, 270), BRANCO, centralizado=True)
-            texto_com_borda(self.screen, self.f_grande, f"PONTUACAO FINAL: {self.pontos_totais():06d}", (LARG_TELA // 2, 338), CIANO, centralizado=True)
-            texto_com_borda(self.screen, self.f_peq, f"RECORDE: {self.recorde:06d}", (LARG_TELA // 2, 382), AMARELO, centralizado=True)
-            texto_com_borda(self.screen, self.f_media, "ENTER: Jogar Novamente   |   ESC: Menu Principal", (LARG_TELA // 2, 442), BRANCO, centralizado=True)
+            # FINAL EXCLUSIVO PARA CADA PERSONAGEM (OU FINAL CO-OP!)
+            chave_final = "coop" if self.modo_2p else self.jogadores[0].heroi_id
+            final = FINAIS_HEROIS.get(chave_final, FINAIS_HEROIS["leo"])
+            total = self.pontos_totais()
+            rank = "S" if total >= 28000 else ("A" if total >= 18000 else ("B" if total >= 10000 else "C"))
+
+            card = pygame.Rect(85, 36, LARG_TELA - 170, ALT_TELA - 72)
+            pygame.draw.rect(self.screen, (14, 18, 34), card, border_radius=18)
+            pygame.draw.rect(self.screen, final["cor"], card, 4, border_radius=18)
+
+            texto_com_borda(self.screen, self.f_grande, final["titulo"], (LARG_TELA // 2, 76), final["cor"], centralizado=True)
+            texto_com_borda(self.screen, self.f_media, final["subtitulo"], (LARG_TELA // 2, 112), AMARELO, centralizado=True)
+
+            # Ilustracao do(s) heroi(s) + Cadillac vitorioso na esquerda
+            cad_mini = pygame.transform.smoothscale(self.recursos.cadillac, (235, int(self.recursos.cadillac.get_height() * 235 / self.recursos.cadillac.get_width())))
+            self.screen.blit(cad_mini, (112, 345))
+            for idx, j in enumerate(self.jogadores):
+                sp = self.recursos.herois[j.heroi_id]["poses_dir"]["poder"]
+                sp = pygame.transform.smoothscale(sp, (max(1, int(sp.get_width() * 145 / sp.get_height())), 145))
+                self.screen.blit(sp, (150 + idx * 82, 192))
+
+            # Epilogo exclusivo do personagem na direita
+            y_ep = 166
+            for linha in final["linhas"]:
+                if linha:
+                    texto_com_borda(self.screen, self.f_peq, linha, (385, y_ep), BRANCO)
+                y_ep += 25
+
+            # Caixa de Rank + Pontuacao + Dificuldade
+            caixa_res = pygame.Rect(385, 386, 690, 84)
+            pygame.draw.rect(self.screen, (24, 30, 52), caixa_res, border_radius=12)
+            pygame.draw.rect(self.screen, AMARELO, caixa_res, 2, border_radius=12)
+            pygame.draw.line(self.screen, (75, 90, 125), (868, 398), (868, 458), 2)
+            texto_com_borda(self.screen, self.f_peq, f"PONTUACAO: {total:06d}   |   RECORDE: {self.recorde:06d}", (408, 404), CIANO)
+            texto_com_borda(self.screen, self.f_peq, f"DIFICULDADE: {self.dif_cfg['nome']}   |   5/5 FASES COMPLETAS!", (408, 436), self.dif_cfg["cor"])
+            texto_com_borda(self.screen, self.f_grande, f"RANK {rank}", (972, 428), AMARELO, centralizado=True)
+
+            texto_com_borda(self.screen, self.f_media, "ENTER: Jogar Novamente   |   ESC: Menu Principal (teste outro heroi!)", (LARG_TELA // 2, 522), BRANCO, centralizado=True)
 
     def _confirmar_menu(self):
         if self.menu_idx == 0:
@@ -1470,10 +1578,13 @@ class JogoCadillacZumbi:
         elif self.menu_idx == 1:
             self.abrir_selecao(modo_2p=True)
         elif self.menu_idx == 2:
-            self.abrir_selecao(modo_2p=False)
+            self.dif_idx = (self.dif_idx + 1) % len(DIFICULDADES_CONFIG)
+            self.audio.tocar("selecionar")
         elif self.menu_idx == 3:
-            self.tela = "controles"
+            self.abrir_selecao(modo_2p=False)
         elif self.menu_idx == 4:
+            self.tela = "controles"
+        elif self.menu_idx == 5:
             return False
         return True
 
@@ -1489,15 +1600,21 @@ class JogoCadillacZumbi:
         if self.tela == "menu":
             if event.type == pygame.KEYDOWN:
                 if event.key in (pygame.K_UP, pygame.K_w):
-                    self.menu_idx = (self.menu_idx - 1) % 5
+                    self.menu_idx = (self.menu_idx - 1) % 6
                     self.audio.tocar("soco")
                 elif event.key in (pygame.K_DOWN, pygame.K_s):
-                    self.menu_idx = (self.menu_idx + 1) % 5
+                    self.menu_idx = (self.menu_idx + 1) % 6
                     self.audio.tocar("soco")
                 elif event.key in (pygame.K_LEFT, pygame.K_a) and self.menu_idx == 2:
+                    self.dif_idx = (self.dif_idx - 1) % len(DIFICULDADES_CONFIG)
+                    self.audio.tocar("selecionar")
+                elif event.key in (pygame.K_RIGHT, pygame.K_d) and self.menu_idx == 2:
+                    self.dif_idx = (self.dif_idx + 1) % len(DIFICULDADES_CONFIG)
+                    self.audio.tocar("selecionar")
+                elif event.key in (pygame.K_LEFT, pygame.K_a) and self.menu_idx == 3:
                     self.fase_selecionada = (self.fase_selecionada - 1) % len(FASES_CONFIG)
                     self.audio.tocar("pulo")
-                elif event.key in (pygame.K_RIGHT, pygame.K_d) and self.menu_idx == 2:
+                elif event.key in (pygame.K_RIGHT, pygame.K_d) and self.menu_idx == 3:
                     self.fase_selecionada = (self.fase_selecionada + 1) % len(FASES_CONFIG)
                     self.audio.tocar("pulo")
                 elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
@@ -1508,10 +1625,21 @@ class JogoCadillacZumbi:
                     if r.collidepoint(mx, my):
                         self.menu_idx = idx
                         if idx == 2:
+                            self.dif_idx = (self.dif_idx + 1) % len(DIFICULDADES_CONFIG)
+                            self.audio.tocar("selecionar")
+                        elif idx == 3:
                             self.fase_selecionada = (self.fase_selecionada + 1) % len(FASES_CONFIG)
                             self.audio.tocar("pulo")
                         else:
                             return self._confirmar_menu()
+            return True
+
+        if self.tela == "historia":
+            if (event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_ESCAPE)) or (
+                event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
+            ):
+                self.carregar_fase(self.fase_idx, manter_status=self.historia_manter_status)
+                self.tela = "jogando"
             return True
 
         if self.tela == "selecao":
@@ -1641,8 +1769,11 @@ class JogoCadillacZumbi:
 
         if self.tela == "fase_concluida":
             if event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_SPACE):
-                self.carregar_fase(self.fase_idx + 1, manter_status=True)
-                self.tela = "jogando"
+                self.fase_idx += 1
+                self.fase_cfg = FASES_CONFIG[self.fase_idx]
+                self.historia_manter_status = True
+                self.tela = "historia"
+                self.audio.tocar_musica("menu")
             return True
 
         if self.tela in ("gameover", "vitoria"):
@@ -1658,12 +1789,14 @@ class JogoCadillacZumbi:
 
     def passo_frame(self, dt):
         self.tempo_global += dt
-        if self.tela in ("menu", "selecao", "controles"):
+        if self.tela in ("menu", "selecao", "historia", "controles"):
             self.menu_scroll += dt * 75.0
             if self.tela == "menu":
                 self.desenhar_menu()
             elif self.tela == "selecao":
                 self.desenhar_selecao()
+            elif self.tela == "historia":
+                self.desenhar_historia()
             else:
                 self.desenhar_controles()
         elif self.tela == "jogando":
